@@ -1,0 +1,28 @@
+            loci  suspicious  outlier_variants
+panel                                         
+eur_gctb     250          17                58
+eur_aou      250          11                24
+eur_panukb   250          23               110
+eur_gnomad   250           7                 7
+eas_aou      250          25               120
+eas_panukb   250          29               106
+eas_gnomad   250          27               167
+
+         pair                    locus            rsid      pip  locus_flagged  variant_flagged
+       euraou  chr12_29898169_29948269 12:29935396_C_A 1.000000           True             True
+       euraou  chr15_82425738_83817738      rs71412256 1.000000           True             True
+       euraou   chr8_38014506_38344506      rs11779986 1.000000           True             True
+       euraou  chr17_43463839_44888839     rs552965964 0.998325          False            False
+       euraou  chr15_82425738_83817738        rs803747 0.540029           True            False
+         gctb  chr12_29898169_29948269 12:29935396_C_A 1.000000           True             True
+         gctb  chr12_29898169_29948269        rs654825 0.937333           True            False
+  gctb_gnomad  chr12_29898169_29948269 12:29935396_C_A 1.000000           True             True
+  gctb_gnomad  chr12_29898169_29948269        rs654825 0.999563           True            False
+gnomad_gnomad  chr12_29898169_29948269 12:29935396_C_A 1.000000           True             True
+gnomad_gnomad  chr15_82425738_83817738      rs71412256 1.000000           True             True
+gnomad_gnomad chr2_225276907_225475607      rs11898198 1.000000          False            False
+gnomad_gnomad   chr5_49406710_50161710      rs76071439 1.000000          False            False
+gnomad_gnomad     chr7_1827867_2344867       rs4721294 1.000000          False            False
+gnomad_gnomad   chr8_38014506_38344506      rs11779986 1.000000           True             True
+gnomad_gnomad     chr7_1827867_2344867      rs12540201 0.999888          False            False
+gnomad_gnomad   chr5_49406710_50161710     rs188906064 0.940093          False            False

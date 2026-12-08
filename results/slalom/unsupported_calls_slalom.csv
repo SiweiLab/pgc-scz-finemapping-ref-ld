@@ -1,0 +1,18 @@
+pair,locus,variant,pip,locus_flagged,EUR_panel,EUR_status,EAS_panel,EAS_status
+euraou,chr12_29898169_29948269,12:29935396_C_A,1.000,True,eur_aou,"FLAGGED (r2 0.90, -log10P 34.5)",eas_aou,"FLAGGED (r2 0.79, -log10P 11.8)"
+euraou,chr15_82425738_83817738,rs71412256,1.000,True,eur_aou,"FLAGGED (r2 0.87, -log10P 34.6)",eas_aou,r2 to lead 0.04 <= 0.6
+euraou,chr8_38014506_38344506,rs11779986,1.000,True,eur_aou,"FLAGGED (r2 0.81, -log10P 19.6)",eas_aou,"FLAGGED (r2 0.70, -log10P 6.3)"
+euraou,chr17_43463839_44888839,rs552965964,0.998,False,eur_aou,r2 to lead 0.00 <= 0.6,eas_aou,not in LD panel
+euraou,chr15_82425738_83817738,rs803747,0.540,True,eur_aou,"mismatch too small (r2 0.90, -log10P 0.4)",eas_aou,r2 to lead 0.04 <= 0.6
+gctb,chr12_29898169_29948269,12:29935396_C_A,1.000,True,eur_gctb,not in LD panel,eas_aou,"FLAGGED (r2 0.79, -log10P 11.8)"
+gctb,chr12_29898169_29948269,rs654825,0.937,True,eur_gctb,"mismatch too small (r2 0.75, -log10P 0.1)",eas_aou,"mismatch too small (r2 0.84, -log10P 0.0)"
+gctb_gnomad,chr12_29898169_29948269,12:29935396_C_A,1.000,True,eur_gctb,not in LD panel,eas_gnomad,"FLAGGED (r2 0.81, -log10P 13.1)"
+gctb_gnomad,chr12_29898169_29948269,rs654825,1.000,True,eur_gctb,"mismatch too small (r2 0.75, -log10P 0.1)",eas_gnomad,"mismatch too small (r2 0.84, -log10P 0.0)"
+gnomad_gnomad,chr12_29898169_29948269,12:29935396_C_A,1.000,True,eur_gnomad,"FLAGGED (r2 0.90, -log10P 32.3)",eas_gnomad,"FLAGGED (r2 0.81, -log10P 13.1)"
+gnomad_gnomad,chr15_82425738_83817738,rs71412256,1.000,True,eur_gnomad,"FLAGGED (r2 0.79, -log10P 19.6)",eas_gnomad,r2 to lead 0.02 <= 0.6
+gnomad_gnomad,chr2_225276907_225475607,rs11898198,1.000,False,eur_gnomad,r2 to lead 0.01 <= 0.6,eas_gnomad,not in eas sumstats
+gnomad_gnomad,chr5_49406710_50161710,rs76071439,1.000,False,eur_gnomad,r2 to lead 0.00 <= 0.6,eas_gnomad,r2 to lead 0.01 <= 0.6
+gnomad_gnomad,chr7_1827867_2344867,rs4721294,1.000,False,eur_gnomad,r2 to lead 0.02 <= 0.6,eas_gnomad,r2 to lead 0.00 <= 0.6
+gnomad_gnomad,chr8_38014506_38344506,rs11779986,1.000,True,eur_gnomad,r2 to lead 0.60 <= 0.6,eas_gnomad,"FLAGGED (r2 0.60, -log10P 4.2)"
+gnomad_gnomad,chr7_1827867_2344867,rs12540201,1.000,False,eur_gnomad,r2 to lead 0.03 <= 0.6,eas_gnomad,r2 to lead 0.03 <= 0.6
+gnomad_gnomad,chr5_49406710_50161710,rs188906064,0.940,False,eur_gnomad,r2 to lead 0.02 <= 0.6,eas_gnomad,not in LD panel
