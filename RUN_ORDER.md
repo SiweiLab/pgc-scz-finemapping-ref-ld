@@ -204,6 +204,12 @@ All with `LD_ROOT=~/work/ld_matrices SS_ROOT=~/work/PGC_SCZ_sumstats`.
   HARMONIZED_INPUTS=~/work/v2_extra/noambig_euraou PRIMARY_WORK=~/work/extra_susiex_euraou_noambig python run_finemap.py --arms SuSiEx --no-backup
   python susiex_eur_panel.py GCTB_WORK GCTB_TREE AOU_WORK AOU_TREE OUT_DIR       # (inferred: usage line)
   ```
+- **SuSiEx with public LD panels**: GCTB + Pan-UKB EAS, Pan-UKB EUR + EAS, GCTB + gnomAD EAS, gnomAD NFE + EAS, `noambig`.
+  Builds the Pan-UKB and gnomAD LD itself (`build_ld_panukb.py`). Out `results/susiex_panels/`.
+  Check: refits the primary pair at 3 loci and stops unless it matches the committed PIPs; allele signs against AoU.
+  ```
+  bash run_public_panels.sh all
+  ```
 - **λ on the merged LD**: SuSiE-merged's recorded `estimate_s_rss` λ per locus →
   `results/lambda_merged/`. `python lambda_merged.py` (no arguments; inferred). This release writes the `lambda` column only.
 - **susieR kriging at SuSiEx's false-positive loci**: 6 watched loci, 5 controls, exact SuSiEx inputs → `results/kriging/`.

@@ -15,7 +15,8 @@ every pair involving a recoded variant.
 
 Usage:
   python build_ld_panukb.py OUT_DIR --pop EAS [--flavor panukb|gnomad] [--source eas_panukb] [--loci L1,L2 | --loci-file F] [--workers N]
-Resumable: a locus with R.npz already present is skipped.
+Resumable: a locus with R.npz already present is skipped. Exits non-zero if any locus was not built.
+European gnomAD: --pop NFE --flavor gnomad --source eur_gnomad. gnomAD stores no pair more than 1 Mb apart (zeros).
 Needs: numpy, pandas, lz4 (pip install lz4), curl.
 """
 import argparse
@@ -73,7 +74,8 @@ def build_locus(P, locus, out_root, source, master):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("out_dir")
-    ap.add_argument("--pop", default="EAS", choices=["AFR", "AMR", "CSA", "EAS", "EUR", "MID"])
+    ap.add_argument("--pop", default="EAS", choices=["AFR", "AMR", "CSA", "EAS", "EUR", "MID", "NFE"],
+                    help="NFE (non-Finnish European) is gnomAD only: gnomAD has no EUR matrix")
     ap.add_argument("--flavor", default="panukb", choices=["panukb", "gnomad"],
                     help="panukb: Pan-UKB in-sample LD; gnomad: gnomAD v2.1.1 common.adj LD")
     ap.add_argument("--source", help="output source name (default: {pop}_{flavor}, lower case)")
@@ -83,9 +85,12 @@ def main():
     ap.add_argument("--cache", default=os.path.join(os.environ.get("TMPDIR", "/tmp"), "panukb_cache"))
     ap.add_argument("--workers", type=int, default=4, help="parallel block downloads per locus")
     a = ap.parse_args()
+    if (a.flavor, a.pop) in (("gnomad", "EUR"), ("panukb", "NFE")):
+        sys.exit(f"no {a.pop} matrix in {a.flavor}: European is NFE in gnomAD, EUR in Pan-UKB")
     source = a.source or f"{a.pop.lower()}_{a.flavor}"
     loci = a.loci.split(",") if a.loci else [x.strip() for x in open(a.loci_file) if x.strip()]
     P = PanUKB(a.pop, a.cache, a.flavor)
+    bad = []
     for i, L in enumerate(loci, 1):
         t = time.time()
         try:
@@ -93,6 +98,10 @@ def main():
         except Exception as e:  # noqa: BLE001
             status, n, ndup = f"FAILED {e!r}", 0, 0
         print(f"[{i}/{len(loci)}] {L}: {status} n={n} dup_dropped={ndup} {time.time() - t:.1f}s", flush=True)
+        if status not in ("ok", "skip"):
+            bad.append(L)
+    if bad:
+        sys.exit(f"{len(bad)} of {len(loci)} loci not built: {bad}")
 
 
 if __name__ == "__main__":

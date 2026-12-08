@@ -11,7 +11,7 @@ Stored layout (README.md, Pipeline design; as promoted, RUN_ORDER.md step 3):
   SS_ROOT/{anc}_sumstats/{locus}_sumstats.tsv.gz   raw PGC3 per-locus sumstats (never signed on disk)
   MASTER                                           ../inputs/master_variants_250.tsv.gz
 
-sources: eur_gctb, eas_aou, eur_aou, eur_polyfun, eas_panukb, eas_gnomad (the last two: build_ld_panukb.py).  ancestries: eur, eas, core.
+sources: eur_gctb, eas_aou, eur_aou, eur_polyfun, {eas,eur}_{panukb,gnomad} (the last four: build_ld_panukb.py).  ancestries: eur, eas, core.
 
 sign = +1 if (src_a1, src_a2) == (ref_a1, ref_a2) as exact strings, -1 if swapped. It is stored at
 build time; load_ld recomputes it from the alleles and refuses a file where they disagree.
@@ -25,7 +25,7 @@ import numpy as np
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SOURCES = ("eur_gctb", "eas_aou", "eur_aou", "eur_polyfun", "eas_panukb", "eas_gnomad")
+SOURCES = ("eur_gctb", "eas_aou", "eur_aou", "eur_polyfun", "eas_panukb", "eas_gnomad", "eur_panukb", "eur_gnomad")
 ANCESTRIES = ("eur", "eas", "core")
 DEFAULT_MASTER = os.path.join(HERE, "..", "inputs", "master_variants_250.tsv.gz")
 

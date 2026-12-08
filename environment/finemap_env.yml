@@ -42,6 +42,7 @@ dependencies:
   - numpy
   - pandas
   - scipy
+  - python-lz4               # pipeline/panukb_ld.py reads Hail LZ4 blocks
   - pip
   - git
   - make

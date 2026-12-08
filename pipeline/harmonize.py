@@ -38,7 +38,7 @@ always the master's ref_a1/ref_a2, in every file and every ancestry.
 
 Usage:
   python harmonize.py --loci chr12_110129434_111489434 --out ~/work/harmonized_test [--drop-ambiguous]
-      [--arms susiex,multisusie,mesusie,merged,eur] [--eur-ld eur_gctb] [--ld-root D] [--ss-root D]
+      [--arms susiex,multisusie,mesusie,merged,eur] [--eur-ld eur_gctb] [--eas-ld eas_aou] [--ld-root D] [--ss-root D]
 """
 import argparse
 import gzip
@@ -105,15 +105,15 @@ def write_susiex(prefix, master, vkeys, ss, R):
                   "stat": stat, "p": pval}).to_csv(f"{prefix}.sst.txt", sep="\t", index=False)
 
 
-def harmonize(locus, out, arms, drop_ambiguous, eur_ld, ld_root, ss_root):
+def harmonize(locus, out, arms, drop_ambiguous, eur_ld, ld_root, ss_root, eas_ld="eas_aou"):
     master = ld_io.load_master(locus)
     allowed = set(master.index[~master["palindromic"]]) if drop_ambiguous else set(master.index)
     ss = {a: ld_io.load_ss(ANC[a], locus, ss_root=ss_root) for a in ANC}
     ld = {"EUR": ld_io.load_ld(eur_ld, locus, ld_root=ld_root),
-          "EAS": ld_io.load_ld("eas_aou", locus, ld_root=ld_root)}
+          "EAS": ld_io.load_ld(eas_ld, locus, ld_root=ld_root)}
     ld_keys = {a: set(ld[a][1].index) for a in ANC}
     valid = {a: set(ss[a].index) & ld_keys[a] & allowed for a in ANC}
-    log = dict(locus=locus, drop_ambiguous=drop_ambiguous, eur_ld=eur_ld,
+    log = dict(locus=locus, drop_ambiguous=drop_ambiguous, eur_ld=eur_ld, eas_ld=eas_ld,
                n_ss={a: len(ss[a]) for a in ANC}, n_ld={a: len(ld_keys[a]) for a in ANC},
                n_valid={a: len(valid[a]) for a in ANC}, domains={})
 
@@ -252,7 +252,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--arms", default=",".join(ARMS))
     ap.add_argument("--drop-ambiguous", action="store_true")
-    ap.add_argument("--eur-ld", default="eur_gctb", choices=["eur_gctb", "eur_aou", "eur_polyfun"])
+    ap.add_argument("--eur-ld", default="eur_gctb", choices=[s for s in ld_io.SOURCES if s.startswith("eur_")])
+    ap.add_argument("--eas-ld", default="eas_aou", choices=[s for s in ld_io.SOURCES if s.startswith("eas_")])
     ap.add_argument("--ld-root")
     ap.add_argument("--ss-root")
     a = ap.parse_args()
@@ -262,7 +263,8 @@ def main():
     if bad:
         sys.exit(f"unknown arms {sorted(bad)}")
     for L in loci:
-        log = harmonize(L, os.path.expanduser(a.out), arms, a.drop_ambiguous, a.eur_ld, a.ld_root, a.ss_root)
+        log = harmonize(L, os.path.expanduser(a.out), arms, a.drop_ambiguous, a.eur_ld, a.ld_root, a.ss_root,
+                        eas_ld=a.eas_ld)
         print(L, json.dumps(log["domains"]), json.dumps(log.get("merge_weights", {})), flush=True)
 
 

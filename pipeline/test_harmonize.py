@@ -94,6 +94,24 @@ def test_domains_and_signs():
     assert list(sst["snp"]) == ["rs1", "rs3", "rs4", "rs5"] and np.isclose(R[0, 1], 0.1) and np.isclose(R[0, 3], 0.3)
 
 
+def test_eas_ld_swaps_only_the_eas_panel():
+    tmp = tempfile.mkdtemp()
+    roots = _write(tmp)
+    old, new = (os.path.join(roots["ld_root"], f"ld_per_anc_{s}", L) for s in ("eas_aou", "eas_panukb"))
+    os.makedirs(new)
+    keep = [0, 2, 4]                                  # the other panel lacks rs2 and rs4, and has different r
+    R = np.load(os.path.join(old, "R.npz"))["R"][np.ix_(keep, keep)] * 0.5 + 0.5 * np.eye(3, dtype=np.float32)
+    np.savez(os.path.join(new, "R.npz"), R=R)
+    pd.read_csv(os.path.join(old, "snps.tsv.gz"), sep="\t").iloc[keep].to_csv(os.path.join(new, "snps.tsv.gz"), sep="\t", index=False)
+    f = {}
+    for src in ("eas_aou", "eas_panukb"):
+        log = H.harmonize(L, os.path.join(tmp, src), ["susiex"], True, "eur_gctb", roots["ld_root"], roots["ss_root"], eas_ld=src)
+        assert log["eas_ld"] == src
+        f[src] = {a: np.fromfile(f"{tmp}/{src}/union/{L}_susiex/{a}.ld.bin", dtype=np.float32) for a in ("EUR", "EAS")}
+    assert np.array_equal(f["eas_aou"]["EUR"], f["eas_panukb"]["EUR"])
+    assert f["eas_aou"]["EAS"].size == 9 and np.allclose(f["eas_panukb"]["EAS"], [1, .15, .15, 1])
+
+
 def test_npz_missing_and_censored():
     out, log = run(False)
     d = np.load(f"{out}/union/{L}_harmonized.npz", allow_pickle=True)
