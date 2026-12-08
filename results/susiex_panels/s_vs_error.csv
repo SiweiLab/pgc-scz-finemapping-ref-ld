@@ -1,0 +1,13 @@
+pair,s_of,n_loci,rho,p
+gctb,eur_gctb,193,-0.007925,0.9129
+gctb,eas_aou,193,-0.1447,0.04464
+euraou,eur_aou,193,-0.09475,0.1899
+euraou,eas_aou,193,-0.04768,0.5102
+gctb_panukb,eur_gctb,193,-0.05538,0.4443
+gctb_panukb,eas_panukb,193,-0.06391,0.3772
+panukb_panukb,eur_panukb,193,0.04228,0.5593
+panukb_panukb,eas_panukb,193,-0.04506,0.5338
+gctb_gnomad,eur_gctb,193,0.0452,0.5325
+gctb_gnomad,eas_gnomad,193,0.01076,0.882
+gnomad_gnomad,eur_gnomad,193,0.04531,0.5315
+gnomad_gnomad,eas_gnomad,193,0.07629,0.2917

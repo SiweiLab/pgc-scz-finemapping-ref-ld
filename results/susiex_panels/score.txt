@@ -1,0 +1,48 @@
+
+all
+pair                gctb   euraou gctb_panukb panukb_panukb gctb_gnomad gnomad_gnomad
+eur_ld          eur_gctb  eur_aou    eur_gctb    eur_panukb    eur_gctb    eur_gnomad
+eas_ld           eas_aou  eas_aou  eas_panukb    eas_panukb  eas_gnomad    eas_gnomad
+loci                 193      193         193           193         193           193
+variants          172935   171720      162303        162699      172694        173321
+positives_seen       389      386         389           389         389           389
+positives            389      389         389           389         389           389
+auprc             0.8723   0.8451      0.8942        0.9190      0.8709        0.8024
+auprc_allpos      0.8723   0.8386      0.8942        0.9190      0.8709        0.8024
+recovered            112      111         110           108         111           108
+n_recovery           122      122         122           122         122           122
+fp50                   2        5           0             0           2             8
+fp90                   2        4           0             0           2             8
+cs                   210      210         206           212         212           207
+extra_cs               3        5           1             5           3             6
+median_s_eur      0.0016   0.0008      0.0016        0.0013      0.0016        0.0013
+median_s_eas      0.0035   0.0035      0.0015        0.0015      0.0107        0.0107
+d_auprc_lo           NaN  -0.1162     -0.0390       -0.0171     -0.0438       -0.1594
+d_auprc_hi           NaN   0.0365      0.0817        0.1170      0.0359        0.0149
+rec_gained           NaN   5.0000      3.0000        5.0000      4.0000        6.0000
+rec_lost             NaN   6.0000      5.0000        9.0000      5.0000       10.0000
+rec_p                NaN   1.0000      0.7266        0.4240      1.0000        0.4545
+
+span<=1Mb
+pair                gctb   euraou gctb_panukb panukb_panukb gctb_gnomad gnomad_gnomad
+eur_ld          eur_gctb  eur_aou    eur_gctb    eur_panukb    eur_gctb    eur_gnomad
+eas_ld           eas_aou  eas_aou  eas_panukb    eas_panukb  eas_gnomad    eas_gnomad
+loci                 176      176         176           176         176           176
+variants          120276   119474      113356        113639      120088        120536
+positives_seen       356      353         356           356         356           356
+positives            356      356         356           356         356           356
+auprc             0.8934   0.9004      0.9153        0.9411      0.8951        0.8459
+auprc_allpos      0.8934   0.8928      0.9153        0.9411      0.8951        0.8459
+recovered            107      106         105           102         106           103
+n_recovery           116      116         116           116         116           116
+fp50                   2        2           0             0           2             7
+fp90                   2        2           0             0           2             7
+cs                   187      186         184           189         189           189
+extra_cs               2        3           1             4           2             5
+median_s_eur      0.0015   0.0007      0.0015        0.0013      0.0015        0.0012
+median_s_eas      0.0033   0.0033      0.0015        0.0015      0.0099        0.0099
+d_auprc_lo           NaN  -0.0659     -0.0436       -0.0233     -0.0433       -0.1299
+d_auprc_hi           NaN   0.0567      0.0865        0.1224      0.0403        0.0254
+rec_gained           NaN   4.0000      3.0000        4.0000      4.0000        5.0000
+rec_lost             NaN   5.0000      5.0000        9.0000      5.0000        9.0000
+rec_p                NaN   1.0000      0.7266        0.2668      1.0000        0.4240
