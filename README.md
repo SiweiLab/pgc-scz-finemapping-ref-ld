@@ -33,7 +33,8 @@ published in-sample SuSiEx analysis of Yuan *et al.* (2024).
 | `results/finemap/with_ambiguous/` | the same fits with A/T and C/G variants kept | Supp Fig 2b, c |
 | `results/finemap/L_sweep/` | each method at L = 1, 3, 5 (and 10) | Supp Fig 3 |
 | `results/finemap/coverage_95/` | SuSiE-RSS and FINEMAP with merged LD at 95% coverage | Supp Fig 5 |
-| `results/susiex_eur_panel/` | SuSiEx with All of Us instead of UK Biobank European LD | Supp Fig 9 |
+| `results/susiex_eur_panel/` | SuSiEx with All of Us instead of UK Biobank European LD | Supp Figs 9, 12 |
+| `results/susiex_panels/` | SuSiEx with Pan-UKB and gnomAD LD | Supp Fig 12, Supp Table 5 |
 | `results/eur_panels/` | European-only SuSiE-RSS under three European LD panels | Supp Fig 10 |
 | `results/fig2_loci/` | association statistics, r² and gene tracks for the Fig. 2 loci | Fig 2a–c |
 | `results/kriging/` | susieR kriging diagnostics at the Fig. 2b locus | Supp Fig 8a, b |

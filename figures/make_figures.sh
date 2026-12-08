@@ -98,6 +98,8 @@ python3 plot_supp_susiex_eur_panel.py --out "$OUT/supp_susiex_eur_panel.png"
 python3 plot_supp_eur_only.py --out "$OUT/supp_eur_only.png"
 # Supp Fig 10: EUR-only SuSiE-RSS under three EUR panels
 python3 plot_eur_panels.py --out "$OUT/eur_panels.png"
+# Supp Fig 12: SuSiEx with six EUR + EAS reference LD pairs
+python3 plot_supp_ld_panels.py --out "$OUT/supp_ld_panels.png"
 # Supp Fig 8a/b: kriging at the Fig 2b locus (+ .csv)
 python3 plot_supp_kriging.py --out "$OUT/supp_kriging_chr12_29898169.png"
 # Supp Fig 8c: in-CS precision-recall with loci at per-ancestry s > 0.01 (susieR estimate_s_rss) removed; then compose 8 = a/b kriging + c
@@ -121,7 +123,7 @@ python3 compose_supp1.py --dir "$OUT"
 # ---------------------------------------------------------------- tables
 # ST3: CARMA flagged variants (.xlsx and per-locus .csv)
 python3 supp_table_carma_outliers.py
-# ST1-ST4: Supplementary_Tables.xlsx (reads fig1b curves, fig1c, resolution, group means, fp_in_cs, CARMA xlsx)
+# ST1-ST5: Supplementary_Tables.xlsx (reads fig1b curves, fig1c, resolution, group means, fp_in_cs, CARMA xlsx)
 python3 build_supp_tables.py
 
 echo "[done] all outputs in $OUT"

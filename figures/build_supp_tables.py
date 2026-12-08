@@ -93,6 +93,30 @@ def t4_s():
     return t[["n_variants_EUR", "s_EUR_UKB", "n_variants_EAS", "s_EAS_AoU", "s_merged"]].reset_index()
 
 
+def t5_panels():
+    """SuSiEx with six pairs of reference LD (results/susiex_panels): summary, and every unsupported call at PIP > 0.5."""
+    d = os.path.join(A, "susiex_panels")
+    name = {"eur_gctb": "UK Biobank (GCTB)", "eur_aou": "All of Us", "eas_aou": "All of Us", "eur_panukb": "Pan-UKB",
+            "eas_panukb": "Pan-UKB", "eur_gnomad": "gnomAD v2.1.1", "eas_gnomad": "gnomAD v2.1.1"}
+    r = pd.read_csv(os.path.join(d, "summary.csv"))
+    for c in ("eur_ld", "eas_ld"):
+        r[c] = r[c].map(name)
+    ld = r[r.subset == "all"].set_index("pair")[["eur_ld", "eas_ld"]]
+    t = pd.DataFrame({
+        "loci_scored": r.subset.map({"all": "all 193", "span<=1Mb": "176 spanning <= 1 Mb"}), "European_LD": r.eur_ld,
+        "East_Asian_LD": r.eas_ld, "variants": r.variants, "AUPRC": r.auprc_allpos.round(3),
+        "AUPRC_diff_from_primary_CI_low": r.d_auprc_lo.round(3), "AUPRC_diff_from_primary_CI_high": r.d_auprc_hi.round(3),
+        "top_variant_recovered": r.recovered, "recovery_loci": r.n_recovery, "gained_vs_primary": r.rec_gained,
+        "lost_vs_primary": r.rec_lost, "McNemar_P": r.rec_p.round(3), "unsupported_PIP>0.5": r.fp50,
+        "unsupported_PIP>0.9": r.fp90, "median_s_EUR": r.median_s_eur.round(5), "median_s_EAS": r.median_s_eas.round(5)})
+    u = pd.read_csv(os.path.join(d, "unsupported_calls.csv"), dtype={"rsid": str})
+    u.insert(0, "European_LD", u.pair.map(ld.eur_ld))
+    u.insert(1, "East_Asian_LD", u.pair.map(ld.eas_ld))
+    u = u.drop(columns=["pair", "span"]).rename(columns={"rsid": "variant", "pip": "PIP", "pb": "benchmark_PIP",
+                                                         "s_eur": "s_EUR", "s_eas": "s_EAS"})
+    return t, u
+
+
 def autofit(book, skip_rows):
     """Excel's column autofit (previously done by hand): each column's width from its longest displayed value.
     skip_rows: per sheet, 1-based rows left out of the measure (the one-cell table titles and README notes overflow instead)."""
@@ -117,6 +141,7 @@ def main():
     t2, t2l = t2_high_conf()
     t3 = t3_carma()
     t4 = t4_s()
+    t5, t5u = t5_panels()
     # Table order follows first citation (renumbered 2026-10-14): the s statistic (cited in Results, TMTC1 locus) is ST2,
     # the CARMA tables (Methods s-statistic paragraph) ST3, the high-confidence calls ST4. Figure numbers below are the
     # 2026-10-14 renumbering.
@@ -137,6 +162,10 @@ def main():
          "support (supported = benchmark PIP > 0.1)."),
         ("ST4_unsupported_calls", t2l, "Supplementary Table 4b | Every credible-set call at PIP > 0.5 that the benchmark does not support "
          "(benchmark PIP <= 0.1 or absent)."),
+        ("ST5_LD_panels", t5, "Supplementary Table 5a | SuSiEx with six pairs of European and East Asian reference LD (Supplementary "
+         "Fig. 12). AUPRC counts all benchmark variants as positives, including any a panel lacks; 95% CI from 2,000 locus bootstraps."),
+        ("ST5_unsupported_calls", t5u, "Supplementary Table 5b | Every credible-set call at PIP > 0.5 with benchmark PIP <= 0.1, for "
+         "each pair of reference LD, with s at the locus."),
     ]
     contents = pd.DataFrame({"sheet": [s[0] for s in sheets], "title": [s[2] for s in sheets],
                              "rows": [len(s[1]) for s in sheets]})
