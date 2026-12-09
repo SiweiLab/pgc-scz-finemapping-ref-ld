@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""BBJ second example: fit SuSiE on BBJ summary statistics with a reference EAS LD panel.
+
+For each locus (from bbj_master.py) and LD source (eas_panukb, eas_gnomad, later eas_aou):
+  - the BBJ variants the panel carries, with beta and se from the released SuSiE table (signed to allele2,
+    which the master uses as ref_a1, so ld_io.load_ld returns R on the same scale);
+  - susieR 0.14.2 with Kanai et al. 2021's settings (methods/run_susie_bbj.R), mode kanai and/or erv_false;
+  - s = susieR::estimate_s_rss (susier_s.py, exact port), with the same n.
+Writes OUT/{source}/{mode}/{locus}.tsv.gz: vkey, beta, se, z, pip, cs, cs_min_abs_corr; and OUT/{source}/s.tsv.
+Resumable: a locus whose output exists is skipped.
+
+Usage: python bbj_fit.py --source eas_panukb [--modes kanai,erv_false] [--loci L1,L2] [--jobs 4]
+Environment: LD_ROOT (default ~/work/bbj/ld), BBJ_DIR (~/work/bbj/finemap), BBJ_INPUTS (~/work/bbj/inputs),
+             BBJ_OUT (~/work/bbj/fit), RSCRIPT (Rscript)
+"""
+import argparse
+import glob
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
+
+import numpy as np
+import pandas as pd
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import ld_io  # noqa: E402
+from susier_s import estimate_s_rss  # noqa: E402
+
+H = os.path.expanduser
+LD_ROOT = os.environ.get("LD_ROOT", H("~/work/bbj/ld"))
+BBJ_DIR = os.environ.get("BBJ_DIR", H("~/work/bbj/finemap"))
+INPUTS = os.environ.get("BBJ_INPUTS", H("~/work/bbj/inputs"))
+OUT = os.environ.get("BBJ_OUT", H("~/work/bbj/fit"))
+RSCRIPT = os.environ.get("RSCRIPT", "Rscript")
+R_SCRIPT = os.path.join(HERE, "methods", "run_susie_bbj.R")
+MASTER = os.path.join(INPUTS, "master_bbj.tsv.gz")
+
+# GWAS N: the N column of each BBJ GWAS file (hum0197.v3, NHA000162); platelets (BOLT-LMM, no N column):
+# median of 1 / (2 p (1-p) SE^2) over common variants at the start of the file.
+N = {"Asthma": 175948, "COPD": 166670, "Glaucoma": 177351, "IPF": 178020, "IS": 174686,
+     "T2D": 177415, "Plt": 167295}
+
+_ss_cache = {}
+
+
+def bbj_ss(trait, region):
+    if trait not in _ss_cache:
+        f = os.path.join(BBJ_DIR, f"BBJ.{trait}.Kanai2021.SuSiE.tsv.gz")
+        s = pd.read_csv(f, sep="\t", dtype={"chromosome": str},
+                        usecols=["chromosome", "position", "allele1", "allele2", "region", "beta_marginal",
+                                 "se_marginal"])
+        s["vkey"] = ld_io.make_vkey(s["chromosome"], s["position"], s["allele1"], s["allele2"])
+        _ss_cache.clear()                         # one trait at a time is enough when loci are grouped
+        _ss_cache[trait] = s
+    s = _ss_cache[trait]
+    return s[s["region"] == region].drop_duplicates("vkey", keep=False).set_index("vkey")
+
+
+def fit_locus(source, locus, modes):
+    trait = locus.rsplit("_", 1)[1]
+    chrom, start, end = locus.split("_")[:3]
+    region = f"{chrom.replace('chr', '')}:{start}-{end}"
+    outs = {m: os.path.join(OUT, source, m, f"{locus}.tsv.gz") for m in modes}
+    failed = {m: outs[m].replace(".tsv.gz", ".failed.txt") for m in modes}
+    # a mode that failed for a reason inherent to the data (recorded below) is not retried
+    todo = [m for m in modes if not os.path.exists(outs[m]) and not os.path.exists(failed[m])]
+    if not todo:
+        return locus, "skip", None, 0
+    t0 = time.time()
+    try:
+        R, snps = ld_io.load_ld(source, locus, LD_ROOT, MASTER)
+    except FileNotFoundError:
+        return locus, "no_ld", None, 0
+    ss = bbj_ss(trait, region)
+    keep = snps.index.isin(ss.index)
+    R, snps = R[np.ix_(keep, keep)], snps[keep]
+    ss = ss.loc[snps.index]
+    p = len(ss)
+    if p < 2:
+        return locus, "too_few", None, p
+    z = (ss["beta_marginal"] / ss["se_marginal"]).to_numpy()
+    s_val = estimate_s_rss(z, R, N[trait])
+    tmp = tempfile.mkdtemp(prefix="bbj_", dir=os.environ.get("TMPDIR"))
+    try:
+        pd.DataFrame({"beta": ss["beta_marginal"].to_numpy(), "se": ss["se_marginal"].to_numpy()}).to_csv(
+            os.path.join(tmp, "ss.tsv"), sep="\t", index=False)
+        R.astype("<f4").tofile(os.path.join(tmp, "R.bin"))
+        errors = []
+        for m in todo:
+            o = os.path.join(tmp, f"{m}.tsv")
+            r = subprocess.run([RSCRIPT, R_SCRIPT, tmp, str(N[trait]), m, o], capture_output=True, text=True)
+            if r.returncode != 0:
+                err = " ".join(l for l in r.stderr.splitlines() if l.startswith("Error") or "failed" in l)[:300]
+                err = err or r.stderr.strip()[-300:]
+                if "residual variance failed" in err:     # susieR: estimated residual variance negative
+                    os.makedirs(os.path.dirname(failed[m]), exist_ok=True)
+                    with open(failed[m], "w") as fh:
+                        fh.write(f"{err}\np={p} s={s_val}\n")
+                errors.append(f"R failed ({m}): {err}")
+                continue
+            head = open(o).readline().strip("# \n")
+            res = pd.read_csv(o, sep="\t", comment="#")
+            if len(res) != p:
+                return locus, f"R returned {len(res)} rows for {p}", s_val, p
+            res.insert(0, "vkey", ss.index)
+            res.insert(1, "beta", ss["beta_marginal"].to_numpy())
+            res.insert(2, "se", ss["se_marginal"].to_numpy())
+            res.insert(3, "z", z)
+            os.makedirs(os.path.dirname(outs[m]), exist_ok=True)
+            part = outs[m] + ".part.gz"
+            with open(part.replace(".gz", ".hdr"), "w") as fh:
+                fh.write(head + "\n")
+            res.to_csv(part, sep="\t", index=False)
+            os.replace(part.replace(".gz", ".hdr"), outs[m].replace(".tsv.gz", ".fit.txt"))
+            os.replace(part, outs[m])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    if errors:
+        return locus, "; ".join(errors), s_val, p
+    return locus, f"ok {time.time() - t0:.0f}s", s_val, p
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--source", required=True, choices=["eas_panukb", "eas_gnomad", "eas_aou"])
+    ap.add_argument("--modes", default="kanai,erv_false")
+    ap.add_argument("--loci")
+    ap.add_argument("--jobs", type=int, default=2)
+    ap.add_argument("--s-file", help="where to write s (default OUT/{source}/s.tsv); one per task on a cluster")
+    a = ap.parse_args()
+    modes = a.modes.split(",")
+    loci = a.loci.split(",") if a.loci else [x.strip() for x in open(os.path.join(INPUTS, "loci_bbj.txt")) if x.strip()]
+    loci = sorted(loci, key=lambda L: (L.rsplit("_", 1)[1], L))   # group by trait: one SuSiE table in memory
+    s_path = a.s_file or os.path.join(OUT, a.source, "s.tsv")
+    os.makedirs(os.path.dirname(s_path), exist_ok=True)
+    s_rows = pd.read_csv(s_path, sep="\t") if os.path.exists(s_path) else pd.DataFrame(columns=["locus", "s", "p"])
+    bad = []
+    with ProcessPoolExecutor(a.jobs) as ex:
+        futs = {ex.submit(fit_locus, a.source, L, modes): L for L in loci}
+        for i, f in enumerate(as_completed(futs), 1):
+            L, status, s_val, p = f.result()
+            print(f"[{i}/{len(loci)}] {L}: {status} p={p} s={s_val}", flush=True)
+            if s_val is not None:
+                s_rows = pd.concat([s_rows[s_rows["locus"] != L], pd.DataFrame([{"locus": L, "s": s_val, "p": p}])])
+                s_rows.to_csv(s_path, sep="\t", index=False)
+            if not (status.startswith("ok") or status == "skip"):
+                bad.append((L, status))
+    for L, st in bad:
+        print(f"NOT FITTED {L}: {st}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

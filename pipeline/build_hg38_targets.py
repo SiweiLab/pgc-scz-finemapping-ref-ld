@@ -45,7 +45,12 @@ def main():
                     help="bp beyond the lifted min/max for the Hail query interval (v1's 5000)")
     args = ap.parse_args()
 
-    m = pd.read_csv(args.master, sep="\t", dtype={"chr": int, "bp": int})
+    m = pd.read_csv(args.master, sep="\t", dtype={"chr": str, "bp": int})
+    nonauto = ~m["chr"].str.fullmatch(r"\d+")
+    if nonauto.any():
+        print(f"dropped {int(nonauto.sum()):,} non-autosomal master rows ({m.loc[nonauto, 'locus'].nunique()} loci)")
+        m = m[~nonauto]
+    m["chr"] = m["chr"].astype(int)
     lo = LiftOver("hg19", "hg38")
     rows, why = [], Counter()
     for r in m.itertuples(index=False):
@@ -73,7 +78,10 @@ def main():
     site = (d.chr.astype(str) + ":" + d.hg38_pos.astype("Int64").astype(str) + ":"
             + [":".join(sorted((a, b))) if isinstance(a, str) else "" for a, b in
                zip(d.allele1, d.allele2)])
-    coll = ok & site.duplicated(keep=False)
+    # Distinct vkeys per site: one variant listed under several overlapping loci (BBJ's trait regions) is not a
+    # collision. With one row per vkey (the SCZ master: 0 collisions) this equals site.duplicated(keep=False).
+    n_vkey = d[ok].groupby(site[ok]).vkey.nunique()
+    coll = ok & site.map(n_vkey).gt(1)
     d.loc[coll, "status"] = "hg38_collision"
     why["hg38_collision"] += int(coll.sum())
     why["ok"] -= int(coll.sum())

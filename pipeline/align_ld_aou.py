@@ -28,12 +28,15 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def align(locus, extract_dir, master, anc="eas"):
+TARGETS_DIR = os.path.join(HERE, "..", "inputs", "hg38_targets")
+
+
+def align(locus, extract_dir, master, anc="eas", targets_dir=TARGETS_DIR):
     d = os.path.join(extract_dir, locus)
     R = np.load(os.path.join(d, f"{locus}_{anc}_R.npz"))["R"]
     z = pd.read_csv(os.path.join(d, f"{locus}_{anc}_snps.tsv"), sep=" ", dtype=str)
     assert len(z) == R.shape[0]
-    tg = pd.read_csv(os.path.join(HERE, "..", "inputs", "hg38_targets", f"{locus}_hg38_targets.tsv"),
+    tg = pd.read_csv(os.path.join(targets_dir, f"{locus}_hg38_targets.tsv"),
                      sep="\t", dtype=str).set_index("rsid")
     mst = master[master["locus"] == locus].set_index("vkey")
     z = z.rename(columns={"rsid": "vkey"})
@@ -71,12 +74,13 @@ def main():
     ap.add_argument("--extract-dir", required=True)
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--anc", default="eas")
+    ap.add_argument("--master", default=os.path.join(HERE, "..", "inputs", "master_variants_250.tsv.gz"))
+    ap.add_argument("--targets-dir", default=TARGETS_DIR)
     a = ap.parse_args()
-    master = pd.read_csv(os.path.join(HERE, "..", "inputs", "master_variants_250.tsv.gz"), sep="\t",
-                         dtype=str, keep_default_na=False)
+    master = pd.read_csv(a.master, sep="\t", dtype=str, keep_default_na=False)
     bads = []
     for L in a.loci.split(","):
-        Rs, out, bad = align(L, os.path.expanduser(a.extract_dir), master, a.anc)
+        Rs, out, bad = align(L, os.path.expanduser(a.extract_dir), master, a.anc, a.targets_dir)
         root = os.path.join(os.path.expanduser(a.out_dir), "ld_v2", f"{a.anc}_aou", L)
         os.makedirs(root, exist_ok=True)
         np.savez_compressed(os.path.join(root, "R.npz"), R=Rs)

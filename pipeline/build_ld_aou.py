@@ -57,15 +57,24 @@ ap.add_argument("--locus-intervals", action="store_true", help="fallback: 250 lo
 ap.add_argument("--collect-gb", type=float, default=2.0)
 ap.add_argument("--n-partitions", type=int, default=1000,
                 help="naive_coalesce before the Stage A checkpoint (no shuffle; no-op if already fewer)")
-ap.add_argument("--pilot-check", choices=["reference", "eur_gctb"], default="reference",
-                help="reference: EAS against --pilot-ref; eur_gctb: AoU EUR against the GCTB EUR LD")
-ap.add_argument("--gctb-dir", default=os.path.expanduser("~/work/ld_eur_gctb/ld_v2/eur_gctb"))
+ap.add_argument("--pilot-check", choices=["reference", "eur_gctb", "panel"], default="reference",
+                help="reference: EAS against --pilot-ref; eur_gctb: AoU EUR against the GCTB EUR LD; "
+                     "panel: against any ld_io tree given as --gctb-dir (e.g. Pan-UKB EAS for BBJ)")
+ap.add_argument("--gctb-dir", default=os.path.expanduser("~/work/ld_eur_gctb/ld_v2/eur_gctb"),
+                help="the comparison tree for --pilot-check eur_gctb or panel")
+ap.add_argument("--targets-dir", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "inputs",
+                                                      "hg38_targets"),
+                help="build_hg38_targets.py output: {locus}_hg38_targets.tsv and intervals.tsv")
+ap.add_argument("--targets-gs", default=None, help="the same targets as one table with a locus column, on gs:// "
+                                                   "(default: the SCZ all_targets.tsv)")
+ap.add_argument("--master", default=None, help="master table for align_ld_aou.py (default: the SCZ master)")
 ap.add_argument("--bm-tmp", default="/tmp/b48_bm", help="default-FS (HDFS) dir for per-unit BlockMatrix writes")
 ap.add_argument("--pilot-only", action="store_true", help="stop after the pilot check")
 ap.add_argument("--resume", action="store_true", help="skip loci whose extract npz already exists")
 ap.add_argument("--skip-a", action="store_true", help="reuse an existing checkpoint")
 ap.add_argument("--fixed-ckpt", default=None, help="unfiltered, recomputed-QC checkpoint (default: --ckpt with _fixed)")
 a = ap.parse_args()
+a.targets_gs = a.targets_gs or TG_GS
 OUT = os.path.expanduser(a.out)
 a.fixed_ckpt = a.fixed_ckpt or a.ckpt.replace(".mt", "_fixed.mt")
 AC = a.ancestry_code.lower()      # file names, the ld_v2/{AC}_aou tree and the {AC}_af column
@@ -100,17 +109,21 @@ hl.init(default_reference="GRCh38", tmp_dir=f"/tmp/b45_hail_{a.ancestry_code}", 
         gcs_requester_pays_configuration=os.environ["GOOGLE_PROJECT"])
 
 # ---- targets -------------------------------------------------------------------------------
-tg = pd.read_csv(os.path.join(HERE, "..", "inputs", "hg38_targets", "intervals.tsv"), sep="\t")
+tg = pd.read_csv(os.path.join(a.targets_dir, "intervals.tsv"), sep="\t")
 loci = tg["locus"].tolist()
-ht = hl.import_table(TG_GS, types={"position": hl.tint32})
+ht = hl.import_table(a.targets_gs, types={"position": hl.tint32})
 ht = ht.rename({"locus": "locus_id"})
 ht = ht.annotate(locus=hl.locus("chr" + ht.chromosome, ht.position),
                  allele1=ht.allele1.upper(), allele2=ht.allele2.upper())
-exact = (ht.annotate(alleles=[ht.allele1, ht.allele2])
-         .union(ht.annotate(alleles=[ht.allele2, ht.allele1]))
-         .key_by("locus", "alleles").select("rsid", "locus_id"))
+# A variant may be a target of several loci (BBJ's overlapping trait regions): keep the set of its loci.
+# One vkey per (locus, alleles) holds because build_hg38_targets.py drops sites with two distinct vkeys.
+both = ht.annotate(alleles=[ht.allele1, ht.allele2]).union(ht.annotate(alleles=[ht.allele2, ht.allele1]))
+exact = both.group_by(both.locus, both.alleles).aggregate(
+    rsid=hl.agg.take(both.rsid, 1)[0], n_vkey=hl.len(hl.agg.collect_as_set(both.rsid)),
+    locus_ids=hl.agg.collect_as_set(both.locus_id))
+assert exact.aggregate(hl.agg.max(exact.n_vkey)) == 1, "a GRCh38 site and allele pair maps to two vkeys"
 tloc = pd.concat(pd.read_csv(f, sep="\t", dtype=str).assign(locus_id=os.path.basename(f).replace("_hg38_targets.tsv", ""))
-                 for f in sorted(glob.glob(os.path.join(HERE, "..", "inputs", "hg38_targets", "*_hg38_targets.tsv"))))
+                 for f in sorted(glob.glob(os.path.join(a.targets_dir, "*_hg38_targets.tsv"))))
 n_targets = tloc.groupby("locus_id").size()
 
 # ---- Stage A --------------------------------------------------------------------------------
@@ -135,7 +148,7 @@ if not a.skip_a:
     mt = mt.semi_join_rows(exact)
     mt = mt.semi_join_cols(samp)
     mt = mt.select_entries("GT")
-    mt = mt.annotate_rows(vkey=exact[mt.row_key].rsid, locus_id=exact[mt.row_key].locus_id)
+    mt = mt.annotate_rows(vkey=exact[mt.row_key].rsid, locus_ids=exact[mt.row_key].locus_ids)
     # The ACAF MT carries filtered entries (FT). variant_qc already counts them as not
     # called, but no other GT expression sees them (an earlier Stage B crash), so count them, then
     # unfilter them into missing GT before variant_qc; the checkpoint then needs no fix pass.
@@ -183,6 +196,9 @@ say(f"[A] filtered entries (now missing GT) {n_filt:,} of {mt.count_rows() * n_c
 # Filter counts per locus, from the checkpoint.
 t0 = time.time()
 r = mt.rows()
+if "locus_ids" not in r.row:                      # a checkpoint written before overlapping loci were allowed
+    r = r.annotate(locus_ids=hl.set([r.locus_id])).drop("locus_id")
+r = r.explode("locus_ids").rename({"locus_ids": "locus_id"})
 kept = ~r.fail_cr & ~r.fail_mono
 fc = r.group_by(r.locus_id).aggregate(
     matched_in_acaf=hl.agg.count(),
@@ -210,6 +226,8 @@ say("[counts] totals: " + ", ".join(f"{k} {int(v):,}" for k, v in tot.items()))
 timed("A_filter_counts", t0)
 
 mt = mt.filter_rows(~mt.fail_cr & ~mt.fail_mono)
+if "locus_ids" not in mt.row:
+    mt = mt.annotate_rows(locus_ids=hl.set([mt.locus_id]))
 mt = mt.annotate_rows(af=mt.variant_qc.AF[1], call_rate=mt.variant_qc.call_rate)
 
 
@@ -292,13 +310,13 @@ def run_unit(chrom, ls, tag):
     t0 = time.time()
     if chrom is None:  # per-locus collect
         sub = hl.filter_intervals(mt, [hl.parse_locus_interval(tg.set_index("locus").at[ls[0], "interval"])])
-        sub = sub.filter_rows(sub.locus_id == ls[0])
+        sub = sub.filter_rows(sub.locus_ids.contains(ls[0]))
     else:
         sub = hl.filter_intervals(mt, [hl.parse_locus_interval(chrom)])
-        sub = sub.filter_rows(hl.literal(set(ls)).contains(sub.locus_id))
+        sub = sub.filter_rows(hl.len(sub.locus_ids.intersection(hl.literal(set(ls)))) > 0)
     sub = sub.annotate_rows(contig=sub.locus.contig, position=sub.locus.position,
                             ref=sub.alleles[0], alt=sub.alleles[1])
-    rows = sub.rows().key_by().select("vkey", "locus_id", "contig", "position", "ref", "alt",
+    rows = sub.rows().key_by().select("vkey", "locus_ids", "contig", "position", "ref", "alt",
                                       "af", "call_rate").to_pandas()
     G = collect(sub, len(rows))
     assert G.shape == (len(rows), n_cols)
@@ -306,7 +324,7 @@ def run_unit(chrom, ls, tag):
     say(f"[B {tag}] {chrom or ls[0]}: collected {G.shape[0]:,} x {G.shape[1]:,} int8 in {tb:.1f} s")
     for L in ls:
         t1 = time.time()
-        m = (rows["locus_id"] == L).to_numpy()
+        m = rows["locus_ids"].map(lambda x: L in x).to_numpy()
         R = corr(G[m])
         write_locus(L, rows[m].reset_index(drop=True), R)
         tc[L] = dict(collect_unit=chrom or L, collect_s=round(tb, 1), corr_s=round(time.time() - t1, 2), n=int(m.sum()))
@@ -332,8 +350,10 @@ def units_for(ls):
 def align(ls):
     ls = [L for L in ls if os.path.exists(os.path.join(OUT, "extract", L, f"{L}_{AC}_R.npz"))]
     if ls:
-        subprocess.run([sys.executable, os.path.join(HERE, "align_ld_aou.py"), "--loci", ",".join(ls),
-                        "--extract-dir", os.path.join(OUT, "extract"), "--out-dir", OUT, "--anc", AC], check=True)
+        cmd = [sys.executable, os.path.join(HERE, "align_ld_aou.py"), "--loci", ",".join(ls),
+               "--extract-dir", os.path.join(OUT, "extract"), "--out-dir", OUT, "--anc", AC,
+               "--targets-dir", a.targets_dir]
+        subprocess.run(cmd + (["--master", a.master] if a.master else []), check=True)
 
 
 pilot = a.pilot.split(",")
@@ -437,7 +457,7 @@ def pilot_check_reference(pilot):
     return ok
 
 
-ok = pilot_check_reference(pilot) if a.pilot_check == "reference" else pilot_check_eur_gctb(pilot)
+ok = pilot_check_reference(pilot) if a.pilot_check == "reference" else pilot_check_eur_gctb(pilot)  # panel: same check
 if not ok:
     say("[accept] FAIL: stopping before the other loci")
     sys.exit(2)
