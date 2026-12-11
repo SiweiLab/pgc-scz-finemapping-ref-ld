@@ -1,0 +1,2 @@
+locus	source	p	s	lead	z_lead	kriging_outliers	max_abs_z_std_diff	slalom_outliers	slalom_suspicious	slalom_outliers_r2_095
+chr15_59569988_62569988_Asthma	eas_aou	9709	0.010221945	15:61069988:C:T	-7.599975390673064	0	18.3439112557864	0	False	0

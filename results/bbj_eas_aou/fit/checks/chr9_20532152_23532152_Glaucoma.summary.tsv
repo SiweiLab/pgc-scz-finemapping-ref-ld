@@ -1,0 +1,2 @@
+locus	source	p	s	lead	z_lead	kriging_outliers	max_abs_z_std_diff	slalom_outliers	slalom_suspicious	slalom_outliers_r2_095
+chr9_20532152_23532152_Glaucoma	eas_aou	10467	0.01574305	9:22032152:G:T	-8.60415328623421	4	21.8909105692684	0	False	0

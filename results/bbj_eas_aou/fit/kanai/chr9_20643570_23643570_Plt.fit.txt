@@ -1,0 +1,1 @@
+converged=TRUE niter=8 sigma2=0.998965
