@@ -52,3 +52,10 @@ the variants both carry. Per-region values: `per_region_vs_published.csv`.
   calls is not established; the missing 36% of published variants and the sample difference are untested candidates.
 
 Not done: the `kanai` mode comparison, `score_bbj.py`, `bbj_checks_eval.py`.
+
+## Files
+
+`fit/{erv_false,kanai}/<locus>.tsv.gz` per-variant BBJ beta/se/z, PIP and credible-set label; `fit/<mode>/<locus>.fit.txt` SuSiE
+convergence line; `fit/checks/<locus>.summary.tsv` per-region `s`, kriging and SLALOM summaries;
+`filter_counts_per_locus.csv` variant-filter counts (the EAS allele-frequency min/max columns are dropped); `pilot_acceptance.csv`.
+No LD matrices, genotypes or sample IDs.
