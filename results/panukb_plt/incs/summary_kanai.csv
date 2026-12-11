@@ -1,0 +1,3 @@
+run,regions,positives,positives_seen,variant_coverage,auprc_allpos,auprc,auprc_lo,auprc_hi,recovered,n_confident,fp50,fp90,fp50_regions
+finemap_insample,783,2710,2710,1.0,0.999,0.999,0.9602,0.9998,351,354,0,0,0
+eur_gnomad,783,2710,2411,0.559,0.1602,0.18,0.1441,0.1789,155,354,1960,1698,449

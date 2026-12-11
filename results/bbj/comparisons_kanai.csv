@@ -1,0 +1,7 @@
+a,b,d_auprc,d_lo,d_hi,rec_a_only,rec_b_only,mcnemar_p
+finemap_insample,eas_panukb,0.4984,0.4103,0.5712,29,8,0.0008
+finemap_insample,eas_gnomad,0.5769,0.4972,0.6437,32,8,0.0002
+finemap_insample,eas_aou,0.3735,0.2916,0.4458,25,7,0.0021
+eas_panukb,eas_gnomad,0.0784,0.0118,0.1551,13,10,0.6776
+eas_panukb,eas_aou,-0.125,-0.1884,-0.0619,8,11,0.6476
+eas_gnomad,eas_aou,-0.2034,-0.2666,-0.1438,7,13,0.2632

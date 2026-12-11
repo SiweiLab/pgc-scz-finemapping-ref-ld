@@ -1,0 +1,7 @@
+panel,check,regions,discordant,auroc,spearman_maxdpip,auroc_lo,auroc_hi,flagged,sensitivity,specificity,ppv
+eur_gnomad,s,836,539,0.7523,0.5115,0.7199,0.7848,,,,
+eur_gnomad,max_abs_z_std_diff,836,539,0.7965,0.6526,0.767,0.8259,,,,
+eur_gnomad,kriging_outliers,836,539,0.7252,0.5081,0.6972,0.7534,,,,
+eur_gnomad,slalom_outliers,836,539,0.5796,0.2509,0.5603,0.5995,,,,
+eur_gnomad,kriging_any,836,539,0.7063,0.4764,0.677,0.7354,366.0,0.5844,0.8283,0.8607
+eur_gnomad,slalom_suspicious,836,539,0.5781,0.2488,0.5584,0.5983,118.0,0.1967,0.9596,0.8983

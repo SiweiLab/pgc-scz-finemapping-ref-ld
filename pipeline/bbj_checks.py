@@ -4,7 +4,8 @@
   s        susieR estimate_s_rss (in R, with kriging)
   kriging  susieR kriging_rss; a variant is an outlier by susieR's rule (logLR > 2 and |z| > 2)
   SLALOM   DENTIST-S against the lead (largest |z|): outlier if r^2 > 0.6 and -log10 p > 4 (analyses/slalom.py)
-Variants: those in the fit output (bbj_fit.py), i.e. the BBJ variants the panel carries.
+Variants: those in the fit output (bbj_fit.py), i.e. the GWAS variants the panel carries; if SuSiE failed in every
+mode, the same set rebuilt from the GWAS and the LD.
 
 Writes OUT/{source}/checks/{locus}.tsv.gz (a row per variant) and OUT/{source}/checks/{locus}.summary.tsv (one row).
 Resumable. Usage: python bbj_checks.py --source eas_panukb --loci L1[,L2]
@@ -24,7 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "analyses"))
 import ld_io  # noqa: E402
-from bbj_fit import LD_ROOT, MASTER, N, OUT, RSCRIPT  # noqa: E402
+from bbj_fit import LD_ROOT, MASTER, N, OUT, RSCRIPT, bbj_ss  # noqa: E402
 from slalom import R2, NLOGP, dentist_s  # noqa: E402
 
 K_SCRIPT = os.path.join(HERE, "methods", "run_kriging_bbj.R")
@@ -36,15 +37,22 @@ def check(source, locus):
     if os.path.exists(summ):
         return "skip"
     fit = None
-    for m in ("erv_false", "kanai"):       # same variants in both modes
+    for m in ("manuscript", "erv_false", "kanai"):       # same variants in every mode
         f = os.path.join(OUT, source, m, f"{locus}.tsv.gz")
         if os.path.exists(f):
             fit = pd.read_csv(f, sep="\t", usecols=["vkey", "z"])
             break
-    if fit is None:
-        return "no fit"
     trait = locus.rsplit("_", 1)[1]
-    R, snps = ld_io.load_ld(source, locus, LD_ROOT, MASTER)
+    try:
+        R, snps = ld_io.load_ld(source, locus, LD_ROOT, MASTER)
+    except FileNotFoundError:
+        return "no ld"
+    if fit is None:
+        # SuSiE failed in every mode: the variants bbj_fit.py would have fitted (GWAS variants the panel carries)
+        chrom, start, end = locus.split("_")[:3]
+        ss = bbj_ss(trait, f"{chrom.replace('chr', '')}:{start}-{end}")
+        ss = ss.loc[snps.index[snps.index.isin(ss.index)]]
+        fit = pd.DataFrame({"vkey": ss.index, "z": (ss.beta_marginal / ss.se_marginal).to_numpy()})
     i = pd.Index(snps.index).get_indexer(fit.vkey)
     if (i < 0).any():
         return f"{int((i < 0).sum())} fitted variants missing from the LD"

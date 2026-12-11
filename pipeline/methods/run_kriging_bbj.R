@@ -10,7 +10,13 @@ if (length(a) != 3) stop("usage: run_kriging_bbj.R IN_DIR N OUT_TSV")
 z <- read.table(file.path(a[1], "z.tsv"), header = TRUE)$z
 p <- length(z); n <- as.numeric(a[2])
 con <- file(file.path(a[1], "R.bin"), "rb")
-R <- matrix(readBin(con, "numeric", n = p * p, size = 4), p, p)
+# readBin takes at most 2^31 - 1 values per call: read the (symmetric) matrix in column blocks
+R <- matrix(0, p, p)
+b <- max(1, floor(2e9 / p))
+for (j in seq(1, p, by = b)) {
+  k <- min(b, p - j + 1)
+  R[, j:(j + k - 1)] <- readBin(con, "numeric", n = p * k, size = 4)
+}
 close(con)
 R <- (R + t(R)) / 2
 s <- estimate_s_rss(z, R, n = n)

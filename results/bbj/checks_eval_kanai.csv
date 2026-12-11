@@ -1,0 +1,13 @@
+panel,check,regions,discordant,auroc,spearman_maxdpip,auroc_lo,auroc_hi,flagged,sensitivity,specificity,ppv
+eas_panukb,s,221,52,0.6624,0.3581,0.5631,0.7564,,,,
+eas_panukb,max_abs_z_std_diff,221,52,0.5328,0.106,0.4361,0.6334,,,,
+eas_panukb,kriging_outliers,221,52,0.5194,0.0698,0.4358,0.6064,,,,
+eas_panukb,slalom_outliers,221,52,0.5155,-0.026,0.4556,0.5849,,,,
+eas_panukb,kriging_any,221,52,0.5015,0.047,0.4273,0.5823,110.0,0.5,0.503,0.2364
+eas_panukb,slalom_suspicious,221,52,0.5118,-0.0231,0.4524,0.5788,47.0,0.2308,0.7929,0.2553
+eas_gnomad,s,221,64,0.7222,0.5045,0.6382,0.8012,,,,
+eas_gnomad,max_abs_z_std_diff,221,64,0.6413,0.1935,0.5493,0.7316,,,,
+eas_gnomad,kriging_outliers,221,64,0.6132,0.3157,0.53,0.6922,,,,
+eas_gnomad,slalom_outliers,221,64,0.539,0.0492,0.4857,0.5945,,,,
+eas_gnomad,kriging_any,221,64,0.4939,0.0615,0.4668,0.5157,216.0,0.9688,0.0191,0.287
+eas_gnomad,slalom_suspicious,221,64,0.5364,0.0462,0.4833,0.5913,30.0,0.1875,0.8854,0.4

@@ -33,11 +33,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--fit", default=os.path.expanduser("~/work/bbj/fit"))
     ap.add_argument("--mode", default="kanai")
+    ap.add_argument("--res", default=RES, help="score_bbj.py output folder (labels in, results out)")
+    ap.add_argument("--panels", default="eas_panukb,eas_gnomad,eas_aou")
     a = ap.parse_args()
     rng = np.random.default_rng(1)
     rows, regs = [], []
-    for panel in ("eas_panukb", "eas_gnomad", "eas_aou"):
-        lab = os.path.join(RES, f"s_regions_{panel}_{a.mode}.csv")
+    for panel in a.panels.split(","):
+        lab = os.path.join(a.res, f"s_regions_{panel}_{a.mode}.csv")
         fs = glob.glob(os.path.join(a.fit, panel, "checks", "*.summary.tsv"))
         if not os.path.exists(lab) or not fs:
             continue
@@ -61,8 +63,8 @@ def main():
                          ppv=y[f].mean() if f.any() else np.nan)
             rows.append(r)
     out = pd.DataFrame(rows)
-    out.round(4).to_csv(os.path.join(RES, f"checks_eval_{a.mode}.csv"), index=False)
-    pd.concat(regs).to_csv(os.path.join(RES, f"checks_regions_{a.mode}.csv"))
+    out.round(4).to_csv(os.path.join(a.res, f"checks_eval_{a.mode}.csv"), index=False)
+    pd.concat(regs).to_csv(os.path.join(a.res, f"checks_regions_{a.mode}.csv"))
     with pd.option_context("display.width", 200, "display.max_columns", 20):
         print(out.round(3).to_string(index=False))
 

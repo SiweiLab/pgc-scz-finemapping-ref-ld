@@ -1,0 +1,4 @@
+panel,regions,discordant,median_s,auroc_s,spearman_s_maxdpip,spearman_p
+eas_panukb,221,52,0.0186,0.6624,0.3581,0.0
+eas_gnomad,221,64,0.109,0.7222,0.5045,0.0
+eas_aou,221,54,0.0117,0.627,0.2324,0.0005

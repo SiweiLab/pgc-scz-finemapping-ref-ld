@@ -30,6 +30,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 THR = np.round(np.arange(0.99, 0.0, -0.01), 2)
 N_BOOT = 2000
 SOURCES = ["eas_panukb", "eas_gnomad", "eas_aou"]
+COHORT = "BBJ"
 
 
 def vkey(df):
@@ -45,7 +46,7 @@ def locus_name(region, trait):
 
 def load_bbj(bbj_dir, method):
     out = []
-    for f in sorted(glob.glob(os.path.join(bbj_dir, f"BBJ.*.Kanai2021.{method}.tsv.gz"))):
+    for f in sorted(glob.glob(os.path.join(bbj_dir, f"{COHORT}.*.Kanai2021.{method}.tsv.gz"))):
         trait = os.path.basename(f).split(".")[1]
         d = pd.read_csv(f, sep="\t", dtype={"chromosome": str},
                         usecols=["chromosome", "position", "allele1", "allele2", "region", "pip", "cs_id"])
@@ -119,8 +120,13 @@ def main():
     ap.add_argument("--fit", default=os.path.expanduser("~/work/bbj/fit"))
     ap.add_argument("--bbj", default=os.path.expanduser("~/work/bbj/finemap"))
     ap.add_argument("--mode", default="kanai")
+    ap.add_argument("--cohort", default="BBJ", help="BBJ, or UKBB (then --sources eur_panukb,eur_gnomad,...)")
+    ap.add_argument("--sources", help="comma-separated LD sources (default: the EAS ones)")
     ap.add_argument("--out", default=os.path.join(HERE, "..", "results", "bbj"))
     a = ap.parse_args()
+    global COHORT, SOURCES
+    COHORT = a.cohort
+    SOURCES = a.sources.split(",") if a.sources else SOURCES
     os.makedirs(a.out, exist_ok=True)
 
     bench = load_bbj(a.bbj, "SuSiE")

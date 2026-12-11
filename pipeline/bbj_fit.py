@@ -10,7 +10,7 @@ Writes OUT/{source}/{mode}/{locus}.tsv.gz: vkey, beta, se, z, pip, cs, cs_min_ab
 Resumable: a locus whose output exists is skipped.
 
 Usage: python bbj_fit.py --source eas_panukb [--modes kanai,erv_false] [--loci L1,L2] [--jobs 4]
-Environment: LD_ROOT (default ~/work/bbj/ld), BBJ_DIR (~/work/bbj/finemap), BBJ_INPUTS (~/work/bbj/inputs),
+Environment: COHORT (BBJ; UKBB for the UKBB example, inputs from ukbb_prepare.py), LD_ROOT (default ~/work/bbj/ld), BBJ_DIR (~/work/bbj/finemap), BBJ_INPUTS (~/work/bbj/inputs),
              BBJ_OUT (~/work/bbj/fit), RSCRIPT (Rscript)
 """
 import argparse
@@ -37,23 +37,42 @@ BBJ_DIR = os.environ.get("BBJ_DIR", H("~/work/bbj/finemap"))
 INPUTS = os.environ.get("BBJ_INPUTS", H("~/work/bbj/inputs"))
 OUT = os.environ.get("BBJ_OUT", H("~/work/bbj/fit"))
 RSCRIPT = os.environ.get("RSCRIPT", "Rscript")
+# Z_INPUT=hybrid (UKBB only): Kanai's own z where his release has it (CS or PIP > 0.001 variants), elsewhere the
+# Neale z times the BOLT-LMM gain (least-squares slope of Kanai's z on Neale's over the released variants); beta =
+# z * Neale se. Write such fits to their own BBJ_OUT.
+Z_INPUT = os.environ.get("Z_INPUT", "neale")
+COHORT = os.environ.get("COHORT", "BBJ")
 R_SCRIPT = os.path.join(HERE, "methods", "run_susie_bbj.R")
-MASTER = os.path.join(INPUTS, "master_bbj.tsv.gz")
+MASTER = os.path.join(INPUTS, f"master_{COHORT.lower()}.tsv.gz")
+LOCI_FILE = os.path.join(INPUTS, f"loci_{COHORT.lower()}.txt")
 
 # GWAS N: the N column of each BBJ GWAS file (hum0197.v3, NHA000162); platelets (BOLT-LMM, no N column):
 # median of 1 / (2 p (1-p) SE^2) over common variants at the start of the file.
-N = {"Asthma": 175948, "COPD": 166670, "Glaucoma": 177351, "IPF": 178020, "IS": 174686,
-     "T2D": 177415, "Plt": 167295}
+# UKBB: Neale lab round 2 n_complete_samples, median over the trait's variants (ukbb_prepare.py prints it).
+N = {"BBJ": {"Asthma": 175948, "COPD": 166670, "Glaucoma": 177351, "IPF": 178020, "IS": 174686,
+             "T2D": 177415, "Plt": 167295},
+     "UKBB": {"Plt": 350474},
+     # PANUKB: Pan-UKB phenotype manifest n_cases_EUR (continuous-30080-both_sexes-irnt)
+     "PANUKB": {"Plt": 407992}}[COHORT]
 
 _ss_cache = {}
 
 
 def bbj_ss(trait, region):
     if trait not in _ss_cache:
-        f = os.path.join(BBJ_DIR, f"BBJ.{trait}.Kanai2021.SuSiE.tsv.gz")
+        f = os.path.join(BBJ_DIR, f"{COHORT}.{trait}.Kanai2021.SuSiE.tsv.gz")
         s = pd.read_csv(f, sep="\t", dtype={"chromosome": str},
-                        usecols=["chromosome", "position", "allele1", "allele2", "region", "beta_marginal",
-                                 "se_marginal"])
+                        usecols=lambda c: c in ("chromosome", "position", "allele1", "allele2", "region",
+                                                "beta_marginal", "se_marginal", "z_kanai"))
+        if Z_INPUT == "hybrid":
+            if "z_kanai" not in s:
+                sys.exit("Z_INPUT=hybrid needs the z_kanai column (ukbb_prepare.py)")
+            zn = s["beta_marginal"] / s["se_marginal"]
+            ok = s["z_kanai"].notna()
+            gain = float(np.sum(s.z_kanai[ok] * zn[ok]) / np.sum(zn[ok] ** 2))
+            z = np.where(ok, s["z_kanai"], gain * zn)
+            s["beta_marginal"] = z * s["se_marginal"]
+            print(f"{trait}: hybrid z, {int(ok.sum())} of {len(s)} rows Kanai's own, gain {gain:.4f}", file=sys.stderr)
         s["vkey"] = ld_io.make_vkey(s["chromosome"], s["position"], s["allele1"], s["allele2"])
         _ss_cache.clear()                         # one trait at a time is enough when loci are grouped
         _ss_cache[trait] = s
@@ -127,14 +146,14 @@ def fit_locus(source, locus, modes):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--source", required=True, choices=["eas_panukb", "eas_gnomad", "eas_aou"])
+    ap.add_argument("--source", required=True, choices=["eas_panukb", "eas_gnomad", "eas_aou", "eur_panukb", "eur_gnomad", "eur_aou"])
     ap.add_argument("--modes", default="kanai,erv_false")
     ap.add_argument("--loci")
     ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--s-file", help="where to write s (default OUT/{source}/s.tsv); one per task on a cluster")
     a = ap.parse_args()
     modes = a.modes.split(",")
-    loci = a.loci.split(",") if a.loci else [x.strip() for x in open(os.path.join(INPUTS, "loci_bbj.txt")) if x.strip()]
+    loci = a.loci.split(",") if a.loci else [x.strip() for x in open(LOCI_FILE) if x.strip()]
     loci = sorted(loci, key=lambda L: (L.rsplit("_", 1)[1], L))   # group by trait: one SuSiE table in memory
     s_path = a.s_file or os.path.join(OUT, a.source, "s.tsv")
     os.makedirs(os.path.dirname(s_path), exist_ok=True)

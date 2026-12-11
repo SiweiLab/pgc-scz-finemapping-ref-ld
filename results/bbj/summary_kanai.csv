@@ -1,0 +1,5 @@
+run,regions,positives,positives_seen,variant_coverage,auprc_allpos,auprc,auprc_lo,auprc_hi,recovered,n_confident,fp50,fp90,fp50_regions
+finemap_insample,221,673,673,1.0,0.8838,0.8838,0.8381,0.9227,108,128,3,3,2
+eas_panukb,221,673,582,0.528,0.3854,0.4456,0.3053,0.4794,87,128,69,55,21
+eas_gnomad,221,673,611,0.585,0.3069,0.3381,0.2425,0.3901,84,128,139,111,40
+eas_aou,221,673,608,0.639,0.5104,0.5649,0.4325,0.5991,90,128,56,44,25

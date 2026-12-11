@@ -1,0 +1,3 @@
+run,trait,regions,positives,auprc_allpos,recovered,n_confident,fp50
+finemap_insample,Plt,784,6045,0.4497,427,430,0
+eur_gnomad,Plt,784,6045,0.0851,171,430,1905

@@ -10,7 +10,8 @@ Output (OUT_DIR):
   loci_bbj.txt       locus names, one per line: chr{c}_{start}_{end}_{Trait}
   regions_bbj.tsv    locus, trait, region, n_variants, span_Mb
 
-Usage: python bbj_master.py BBJ_DIR OUT_DIR [--traits Asthma,COPD,...]
+Usage: python bbj_master.py BBJ_DIR OUT_DIR [--traits Asthma,COPD,...] [--cohort BBJ|UKBB]
+With --cohort UKBB it reads UKBB.{Trait}.Kanai2021.SuSiE.tsv.gz (ukbb_prepare.py) and writes *_ukbb.*.
 """
 import argparse
 import glob
@@ -31,8 +32,9 @@ def main():
     ap.add_argument("bbj_dir")
     ap.add_argument("out_dir")
     ap.add_argument("--traits", help="comma-separated trait names as in the file names (default: all found)")
+    ap.add_argument("--cohort", default="BBJ", help="file prefix: BBJ or UKBB")
     a = ap.parse_args()
-    files = sorted(glob.glob(os.path.join(a.bbj_dir, "BBJ.*.Kanai2021.SuSiE.tsv.gz")))
+    files = sorted(glob.glob(os.path.join(a.bbj_dir, f"{a.cohort}.*.Kanai2021.SuSiE.tsv.gz")))
     want = set(a.traits.split(",")) if a.traits else None
     parts, regs = [], []
     for f in files:
@@ -54,8 +56,8 @@ def main():
         m = pd.DataFrame({"locus": s["locus"], "vkey": s["vkey"], "chr": chrom[s.index], "bp": s["position"],
                           "rsid": s["rsid"], "ref_a1": s["allele2"].str.upper(), "ref_a2": s["allele1"].str.upper()})
         m["palindromic"] = [(x, y) in PALIN for x, y in zip(m["ref_a1"], m["ref_a2"])]
-        m["in_eur_ss"] = False
-        m["in_eas_ss"] = True
+        m["in_eur_ss"] = a.cohort != "BBJ"
+        m["in_eas_ss"] = a.cohort == "BBJ"
         m["in_core_ss"] = True
         m["trait"] = trait
         parts.append(m)
@@ -68,10 +70,10 @@ def main():
         sys.exit("no SuSiE tables found")
     master = pd.concat(parts).sort_values(["locus", "bp", "vkey"])
     os.makedirs(a.out_dir, exist_ok=True)
-    master.to_csv(os.path.join(a.out_dir, "master_bbj.tsv.gz"), sep="\t", index=False)
+    master.to_csv(os.path.join(a.out_dir, f"master_{a.cohort.lower()}.tsv.gz"), sep="\t", index=False)
     reg = pd.concat(regs).sort_values("locus")
-    reg.to_csv(os.path.join(a.out_dir, "regions_bbj.tsv"), sep="\t", index=False)
-    with open(os.path.join(a.out_dir, "loci_bbj.txt"), "w") as fh:
+    reg.to_csv(os.path.join(a.out_dir, f"regions_{a.cohort.lower()}.tsv"), sep="\t", index=False)
+    with open(os.path.join(a.out_dir, f"loci_{a.cohort.lower()}.txt"), "w") as fh:
         fh.write("\n".join(reg["locus"]) + "\n")
     print(f"{len(reg)} loci, {len(master)} rows -> {a.out_dir}", file=sys.stderr)
 
