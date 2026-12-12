@@ -11,6 +11,11 @@
 #   pilot   Stage A (one Hail pass over every target), then the LD at 3 pilot regions, accepted only if PSD and its
 #           rows correlate with the Pan-UKB panel of the same ancestry (built here from public S3) at median >= 0.8
 #   build   the other regions (reuses the Stage A checkpoint), then a count of the built regions
+#   bed_test  faster build path, acceptance: export one chromosome (BED_TEST_CHROM, default chr10) of the Stage A
+#           checkpoint as PLINK .bed to the bucket, recompute the regions on it that build already made (corr_bed_aou.py,
+#           in finemap_env) and compare: identical variant tables, R to <= 1e-6. Runs beside a running build (own lock).
+#   bed     faster build path: export every chromosome as .bed (resumes), then corr_bed_aou.py for the regions not yet
+#           built, into the same tree as build. Needs a passing bed_test, and the build stage stopped (shared lock).
 #   fit     SuSiE in the study's modes for every region (resumable)
 #   checks  s, kriging and SLALOM for every region (resumable)
 #   export  the fit tables (PIPs, CSs) and the check summaries into one tarball in the bucket. No LD, genotypes or
@@ -30,7 +35,8 @@
 set -euo pipefail
 
 STAGE=${1:-all}
-case $STAGE in all|check|pilot|build|fit|checks|export) ;; *) echo "usage: $0 [all|check|pilot|build|fit|checks|export]" >&2; exit 2;; esac
+case $STAGE in all|check|pilot|build|bed_test|bed|fit|checks|export) ;;
+  *) echo "usage: $0 [all|check|pilot|build|bed_test|bed|fit|checks|export]" >&2; exit 2;; esac
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO=$(cd "$HERE/.." && pwd)
 : "${WORKSPACE_BUCKET:?WORKSPACE_BUCKET is not set (the Workbench sets it)}"
@@ -69,6 +75,7 @@ say() { echo "[$(date '+%F %T')] $*"; }
 die() { say "STOP: $*" >&2; exit 1; }
 
 LOCK=$BBJ_ROOT/.lock
+[ "$STAGE" = bed_test ] && LOCK=$BBJ_ROOT/.lock_bed_test     # writes only its own dirs: may run beside build
 mkdir "$LOCK" 2>/dev/null || die "$LOCK exists: another run is going, or one was killed (then: rmdir $LOCK)"
 trap 'rmdir "$LOCK"' EXIT
 
@@ -128,6 +135,43 @@ stage_build() {
   [ "$n" -eq "$(grep -c . "$LOCI")" ] || die "$n built: rerun this stage (it resumes)"
 }
 
+BED_DIR=$BUCKET/${ANC}_bed
+WORKERS=${WORKERS:-4}; THREADS=${THREADS:-8}
+export_bed() {
+  "$HAIL_PY" "$HERE/build_ld_aou.py" --out "$BBJ_ROOT/aou_bed_export" --ckpt "$CKPT" --skip-a --ancestry-code "$ANC" \
+    --expected-n "$EXPECTED_N" --locus-intervals --targets-dir "$TARGETS" --targets-gs "$BUCKET/all_targets.tsv" \
+    --master "$MASTER" --export-bed "$BED_DIR" "$@"
+}
+
+stage_bed_test() {
+  gsutil -q ls "$CKPT/_SUCCESS" >/dev/null 2>&1 || die "no Stage A checkpoint: run the pilot stage first"
+  local c=${BED_TEST_CHROM:-chr10} out=$BBJ_ROOT/aou_build_bedtest loci
+  loci=$(ls "$AOU_OUT/extract" 2>/dev/null | grep "^${c}_" | while read -r L; do
+    [ -s "$AOU_OUT/extract/$L/${L}_${ANC}_R.npz" ] && echo "$L"; done | paste -sd, -)
+  [ -n "$loci" ] || die "build has made no $c region to compare against"
+  say "bed_test: export $c as .bed to $BED_DIR (log: $BBJ_ROOT/aou_bed_export/logs/onepass.log)"
+  export_bed --export-chroms "$c"
+  say "bed_test: correlation for $(tr , '\n' <<< "$loci" | wc -l | tr -d ' ') built $c regions, compared with $AOU_OUT"
+  "$PY" "$HERE/corr_bed_aou.py" --bed-dir "$BED_DIR" --out "$out" --ancestry-code "$ANC" --expected-n "$EXPECTED_N" \
+    --targets-dir "$TARGETS" --loci "$loci" --workers "${WORKERS_TEST:-2}" --threads "$THREADS" \
+    --local-dir "$BBJ_ROOT/bed_local_test" --compare "$AOU_OUT" --no-align || die "bed_test failed: $out/bed_acceptance.csv"
+  say "bed_test: PASS ($out/bed_acceptance.csv; times in $out/logs/per_locus_time_bed.csv)"
+}
+
+stage_bed() {
+  grep -q PASS "$BBJ_ROOT/aou_build_bedtest/logs/corr_bed.log" 2>/dev/null || die "run bed_test first (and see it pass)"
+  say "bed: export every chromosome as .bed to $BED_DIR (resumes)"
+  export_bed
+  say "bed: correlation for the regions not yet built, $WORKERS workers x $THREADS threads (log: $AOU_OUT/logs/corr_bed.log)"
+  "$PY" "$HERE/corr_bed_aou.py" --bed-dir "$BED_DIR" --out "$AOU_OUT" --ancestry-code "$ANC" --expected-n "$EXPECTED_N" \
+    --targets-dir "$TARGETS" --master "$MASTER" --workers "$WORKERS" --threads "$THREADS" \
+    --local-dir "$BBJ_ROOT/bed_local" --resume || say "bed: some regions failed (see the log); rerun to retry"
+  mkdir -p "$LD_ROOT"
+  ln -sfn "$AOU_OUT/ld_v2/$SRC" "$LD_ROOT/ld_per_anc_$SRC"
+  local n; n=$(n_built); say "bed: $n of $(grep -c . "$LOCI") regions"
+  [ "$n" -eq "$(grep -c . "$LOCI")" ] || die "$n built: rerun this stage (it resumes)"
+}
+
 stage_fit() {
   say "fit: SuSiE ($MODES), $JOBS regions at a time (log: $BBJ_ROOT/logs/fit_$SRC.log)"
   "$PY" "$HERE/bbj_fit.py" --source "$SRC" --modes "$MODES" --jobs "$JOBS" --loci "$(paste -sd, "$LOCI")" \
@@ -161,4 +205,5 @@ stage_export() {
 for s in check pilot build fit checks export; do
   if [ "$STAGE" = all ] || [ "$STAGE" = "$s" ]; then "stage_$s"; fi
 done
+case $STAGE in bed_test|bed) "stage_$STAGE" ;; esac
 say "done: $STAGE"

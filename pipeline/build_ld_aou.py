@@ -13,6 +13,11 @@ Stage C: per locus, replicate hl.row_correlation in numpy: mean-impute missing p
 Stage D: write the extractor-format files ({locus}_eas_R.npz + {locus}_eas_snps.tsv + {locus}.z)
   and run align_ld_aou.py (3c) into OUT/ld_v2/eas_aou/.
 
+--export-bed GS_DIR replaces Stages B-D: after the row filters it writes one PLINK .bed per chromosome to
+  the bucket and stops; corr_bed_aou.py (no Hail) then runs Stages C and D in parallel on the master. Stage B's
+  BlockMatrix collect writes 8-byte entries through HDFS (2 datanodes) and runs about 0.1 s per variant at
+  267k samples; a .bed holds 2 bits per genotype and is written by every executor straight to the bucket.
+
 Acceptance before anything is uploaded: the --pilot loci must equal a reference tree (an earlier
 staged R) to max |delta| <= 1e-6, with identical variant lists, order and sign.
 
@@ -72,6 +77,9 @@ ap.add_argument("--bm-tmp", default="/tmp/b48_bm", help="default-FS (HDFS) dir f
 ap.add_argument("--pilot-only", action="store_true", help="stop after the pilot check")
 ap.add_argument("--resume", action="store_true", help="skip loci whose extract npz already exists")
 ap.add_argument("--skip-a", action="store_true", help="reuse an existing checkpoint")
+ap.add_argument("--export-bed", default=None,
+                help="gs:// dir: export the kept rows as one PLINK .bed per chromosome, then stop (see corr_bed_aou.py)")
+ap.add_argument("--export-chroms", default=None, help="with --export-bed: comma-separated chromosomes (default: all)")
 ap.add_argument("--fixed-ckpt", default=None, help="unfiltered, recomputed-QC checkpoint (default: --ckpt with _fixed)")
 a = ap.parse_args()
 a.targets_gs = a.targets_gs or TG_GS
@@ -231,44 +239,43 @@ if "locus_ids" not in mt.row:
 mt = mt.annotate_rows(af=mt.variant_qc.AF[1], call_rate=mt.variant_qc.call_rate)
 
 
+# ---- --export-bed: one PLINK .bed per chromosome, then stop (corr_bed_aou.py does Stages C + D) ----
+def export_bed(dest, chroms):
+    """The rows kept above, per chromosome: {c}.bed/.bim/.fam and {c}.rows.tsv (the row table Stage B would
+    collect, in the same key order), then {c}.done. Written to the workspace bucket, never HDFS. The .fam
+    holds column indices, not sample IDs. Resumes: a chromosome with {c}.done is skipped."""
+    m = mt.add_col_index("col_idx")
+    m = m.annotate_rows(contig=m.locus.contig, position=m.locus.position, ref=m.alleles[0], alt=m.alleles[1],
+                        locus_ids_str=hl.delimit(hl.sorted(hl.array(m.locus_ids)), ","))
+    for c in chroms:
+        if hl.hadoop_exists(f"{dest}/{c}.done"):
+            say(f"[bed] {c}: done already")
+            continue
+        t0 = time.time()
+        sub = hl.filter_intervals(m, [hl.parse_locus_interval(c)])
+        hl.export_plink(sub, f"{dest}/{c}", call=sub.GT, varid=sub.vkey, ind_id=hl.str(sub.col_idx), fam_id="0")
+        sub.rows().key_by().select("vkey", "locus_ids_str", "contig", "position", "ref", "alt", "af",
+                                   "call_rate").export(f"{dest}/{c}.rows.tsv")
+        with hl.hadoop_open(f"{dest}/{c}.done", "w") as fh:
+            fh.write(f"{n_cols}\n")
+        timed(f"bed_{c}", t0)
+
+
+if a.export_bed:
+    chroms = a.export_chroms.split(",") if a.export_chroms else sorted({L.split("_")[0] for L in loci},
+                                                                       key=lambda c: int(c[3:]))
+    say(f"[bed] exporting {len(chroms)} chromosomes to {a.export_bed}")
+    export_bed(a.export_bed.rstrip("/"), chroms)
+    say("[bed] done")
+    sys.exit(0)
+
+
 # ---- Stages B + C + D per collect unit ------------------------------------------------------
-def corr(G, chunk_bytes=2e9):
-    """hl.row_correlation in numpy: per variant, mean-impute missing (-1) with the mean over
-    called samples, center, scale to unit L2 norm; R = X X^T in float64, returned as float32.
-    Summed over sample chunks, so peak memory is ~k x chunk x 8 bytes, not k x n (EUR's
-    chr3 locus is 10k x 267k). Same arithmetic as the earlier one-shot version up to summation order."""
-    k, n = G.shape
-    step = max(256, int(chunk_bytes / 8 / max(k, 1)))
-    s = np.zeros(k)
-    c = np.zeros(k)
-    for j in range(0, n, step):
-        g = G[:, j:j + step]
-        ok = g >= 0
-        s += np.where(ok, g, 0).sum(1, dtype=np.float64)
-        c += ok.sum(1)
-    mean = s / c
-    P = np.zeros((k, k))
-    ss = np.zeros(k)
-    for j in range(0, n, step):
-        g = G[:, j:j + step]
-        X = np.where(g >= 0, g, 0).astype(np.float64)
-        X -= mean[:, None]
-        X[g < 0] = 0.0          # imputed to the mean -> 0 after centering
-        ss += (X * X).sum(1)
-        P += X @ X.T
-    d = 1.0 / np.sqrt(ss)
-    return (P * d[:, None] * d[None, :]).astype(np.float32)
+from ld_corr import corr, write_locus as _write_locus  # noqa: E402
 
 
 def write_locus(L, rows, R):
-    d = os.path.join(OUT, "extract", L)
-    os.makedirs(d, exist_ok=True)
-    z = pd.DataFrame({"rsid": rows["vkey"].values, "chromosome": rows["contig"].str.replace("chr", "", regex=False).values,
-                      "position": rows["position"].values, "allele1": rows["alt"].values, "allele2": rows["ref"].values,
-                      f"{AC}_af": rows["af"].values, "call_rate": rows["call_rate"].values})
-    z.to_csv(os.path.join(d, f"{L}_{AC}_snps.tsv"), sep=" ", index=False)
-    z.to_csv(os.path.join(d, f"{L}.z"), sep=" ", index=False)
-    np.savez_compressed(os.path.join(d, f"{L}_{AC}_R.npz"), R=R)   # last: its presence marks the locus done
+    _write_locus(OUT, AC, L, rows, R)
 
 
 TC_PATH = os.path.join(OUT, "logs", "per_locus_time.csv")
