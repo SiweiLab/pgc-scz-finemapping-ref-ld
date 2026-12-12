@@ -136,9 +136,9 @@ stage_build() {
 }
 
 BED_DIR=$BUCKET/${ANC}_bed
-WORKERS=${WORKERS:-4}; THREADS=${THREADS:-8}
+WORKERS=${WORKERS:-4}; THREADS=${THREADS:-8}; MEM_GB=${MEM_GB:-70}
 export_bed() {
-  "$HAIL_PY" "$HERE/build_ld_aou.py" --out "$BBJ_ROOT/aou_bed_export" --ckpt "$CKPT" --skip-a --ancestry-code "$ANC" \
+  HAIL_TMP_DIR=/tmp/bed_hail_$ANC "$HAIL_PY" "$HERE/build_ld_aou.py" --out "$BBJ_ROOT/aou_bed_export" --ckpt "$CKPT" --skip-a --ancestry-code "$ANC" \
     --expected-n "$EXPECTED_N" --locus-intervals --targets-dir "$TARGETS" --targets-gs "$BUCKET/all_targets.tsv" \
     --master "$MASTER" --export-bed "$BED_DIR" "$@"
 }
@@ -153,7 +153,7 @@ stage_bed_test() {
   export_bed --export-chroms "$c"
   say "bed_test: correlation for $(tr , '\n' <<< "$loci" | wc -l | tr -d ' ') built $c regions, compared with $AOU_OUT"
   "$PY" "$HERE/corr_bed_aou.py" --bed-dir "$BED_DIR" --out "$out" --ancestry-code "$ANC" --expected-n "$EXPECTED_N" \
-    --targets-dir "$TARGETS" --loci "$loci" --workers "${WORKERS_TEST:-2}" --threads "$THREADS" \
+    --targets-dir "$TARGETS" --loci "$loci" --workers "${WORKERS_TEST:-2}" --threads "$THREADS" --mem-gb "${MEM_GB_TEST:-25}" \
     --local-dir "$BBJ_ROOT/bed_local_test" --compare "$AOU_OUT" --no-align || die "bed_test failed: $out/bed_acceptance.csv"
   say "bed_test: PASS ($out/bed_acceptance.csv; times in $out/logs/per_locus_time_bed.csv)"
 }
@@ -164,7 +164,7 @@ stage_bed() {
   export_bed
   say "bed: correlation for the regions not yet built, $WORKERS workers x $THREADS threads (log: $AOU_OUT/logs/corr_bed.log)"
   "$PY" "$HERE/corr_bed_aou.py" --bed-dir "$BED_DIR" --out "$AOU_OUT" --ancestry-code "$ANC" --expected-n "$EXPECTED_N" \
-    --targets-dir "$TARGETS" --master "$MASTER" --workers "$WORKERS" --threads "$THREADS" \
+    --targets-dir "$TARGETS" --master "$MASTER" --workers "$WORKERS" --threads "$THREADS" --mem-gb "$MEM_GB" \
     --local-dir "$BBJ_ROOT/bed_local" --resume || say "bed: some regions failed (see the log); rerun to retry"
   mkdir -p "$LD_ROOT"
   ln -sfn "$AOU_OUT/ld_v2/$SRC" "$LD_ROOT/ld_per_anc_$SRC"

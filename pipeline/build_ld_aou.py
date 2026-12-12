@@ -113,7 +113,7 @@ def cluster_shape():
 import hail as hl  # noqa: E402
 from hail_ld import load_eas_ids, load_exclude_ids  # noqa: E402
 
-hl.init(default_reference="GRCh38", tmp_dir=f"/tmp/b45_hail_{a.ancestry_code}", log=os.path.join(OUT, "logs", "hail.log"),
+hl.init(default_reference="GRCh38", tmp_dir=os.environ.get("HAIL_TMP_DIR", f"/tmp/b45_hail_{a.ancestry_code}"), log=os.path.join(OUT, "logs", "hail.log"),
         gcs_requester_pays_configuration=os.environ["GOOGLE_PROJECT"])
 
 # ---- targets -------------------------------------------------------------------------------
