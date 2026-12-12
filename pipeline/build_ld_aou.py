@@ -254,8 +254,12 @@ def export_bed(dest, chroms):
         t0 = time.time()
         sub = hl.filter_intervals(m, [hl.parse_locus_interval(c)])
         hl.export_plink(sub, f"{dest}/{c}", call=sub.GT, varid=sub.vkey, ind_id=hl.str(sub.col_idx), fam_id="0")
-        sub.rows().key_by().select("vkey", "locus_ids_str", "contig", "position", "ref", "alt", "af",
-                                   "call_rate").export(f"{dest}/{c}.rows.tsv")
+        # to_pandas + to_csv, not Table.export: export prints doubles with 5 significant digits (2.0406e-03), which
+        # would round af and call_rate in the snps tables and fail corr_bed_aou's allele-frequency check.
+        rt = sub.rows().key_by().select("vkey", "locus_ids_str", "contig", "position", "ref", "alt", "af",
+                                        "call_rate").to_pandas()
+        with hl.hadoop_open(f"{dest}/{c}.rows.tsv", "w") as fh:
+            rt.to_csv(fh, sep="\t", index=False)
         with hl.hadoop_open(f"{dest}/{c}.done", "w") as fh:
             fh.write(f"{n_cols}\n")
         timed(f"bed_{c}", t0)
