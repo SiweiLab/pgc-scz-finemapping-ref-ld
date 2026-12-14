@@ -55,7 +55,8 @@ POP=$(tr a-z A-Z <<< "$ANC")
 SRC=${ANC}_aou
 COH=$(tr A-Z a-z <<< "$COHORT")
 export BBJ_ROOT=${BBJ_ROOT:-$HOME/work/$AOU_STUDY}
-export LD_ROOT=$BBJ_ROOT/ld BBJ_DIR=$BBJ_ROOT/finemap BBJ_INPUTS=$BBJ_ROOT/inputs BBJ_OUT=$BBJ_ROOT/fit
+export LD_ROOT=$BBJ_ROOT/ld BBJ_DIR=$BBJ_ROOT/finemap BBJ_INPUTS=$BBJ_ROOT/inputs BBJ_OUT=${BBJ_OUT:-$BBJ_ROOT/fit}
+# BBJ_OUT and KEEP_FILE (bbj_fit.py) give a variant-QC refit its own tree, e.g. BBJ_OUT=$BBJ_ROOT/fit_qc
 ENVDIR=${FINEMAP_ENV:-$HOME/envs/finemap_env}
 PY=${PY:-$([ -x "$ENVDIR/bin/python" ] && echo "$ENVDIR/bin/python" || echo python3)}
 export RSCRIPT=${RSCRIPT:-$(dirname "$PY")/Rscript}
@@ -189,13 +190,15 @@ stage_checks() {
 }
 
 stage_export() {
-  local t=$BBJ_ROOT/${AOU_STUDY}_${SRC}_results.tar.gz
+  local tag=; [ "$(basename "$BBJ_OUT")" = fit ] || tag=_$(basename "$BBJ_OUT")
+  local t=$BBJ_ROOT/${AOU_STUDY}_${SRC}${tag}_results.tar.gz
   say "export: fit tables and check summaries -> $BUCKET/$(basename "$t")"
   local parts=() x m
   for m in ${MODES//,/ }; do
     [ -d "$BBJ_OUT/$SRC/$m" ] || die "no $m fits under $BBJ_OUT/$SRC"; parts+=("$SRC/$m"); done
   for x in $SRC/s.tsv $SRC/s_parts; do [ -e "$BBJ_OUT/$x" ] && parts+=("$x"); done
-  ( cd "$BBJ_OUT" && tar -czf "$t" "${parts[@]}" "$SRC"/checks/*.summary.tsv ) || die "tar failed"
+  ls "$BBJ_OUT/$SRC"/checks/*.summary.tsv >/dev/null 2>&1 && parts+=($(cd "$BBJ_OUT" && ls "$SRC"/checks/*.summary.tsv))
+  ( cd "$BBJ_OUT" && tar -czf "$t" "${parts[@]}" ) || die "tar failed"
   cp "$AOU_OUT/filter_counts_per_locus.csv" "$AOU_OUT/pilot_acceptance.csv" "$BBJ_ROOT/" 2>/dev/null || true
   tar -tzf "$t" | grep -E '/R\.npz$|snps\.tsv\.gz$|_ids|\.incl$' && die "the tarball holds LD or sample files"
   gsutil -q cp "$t" "$BBJ_ROOT/filter_counts_per_locus.csv" "$BBJ_ROOT/pilot_acceptance.csv" "$BUCKET/"

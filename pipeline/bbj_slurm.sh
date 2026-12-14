@@ -33,10 +33,12 @@ read -r -a SOURCES <<< "${SOURCES:-eas_panukb eas_gnomad}"
 src=${SOURCES[$(( i / NL ))]}
 locus=$(grep . "$LOCI" | sed -n "$(( i % NL + 1 ))p")
 flavor=${src#*_}
-case $src in eas_*) pop=EAS;; eur_panukb) pop=EUR;; eur_gnomad) pop=NFE;; *) echo "no public build for $src" >&2; exit 2;; esac
+case $src in eas_*) pop=EAS;; eur_panukb) pop=EUR;; eur_gnomad) pop=NFE;; fin_gnomad) pop=FIN;;
+  eur_gctb) pop=;;     # built beforehand for all loci (build_ld_eur_gctb.py), linked as $LD_ROOT/ld_per_anc_eur_gctb
+  *) echo "no public build for $src" >&2; exit 2;; esac
 
 echo "[$(date '+%F %T')] $locus $src on $(hostname)"
-"$ENV_BIN/python" build_ld_panukb.py "$LD_ROOT" --pop "$pop" --flavor "$flavor" --source "$src" --loci "$locus" \
+[ -z "$pop" ] || "$ENV_BIN/python" build_ld_panukb.py "$LD_ROOT" --pop "$pop" --flavor "$flavor" --source "$src" --loci "$locus" \
   --master "$BBJ_INPUTS/master_$(tr A-Z a-z <<< "$COHORT").tsv.gz" --cache "$BBJ_ROOT/cache_$flavor" --workers 4
 # s.tsv is per source and shared by many tasks: each task writes its own and they are merged afterwards
 "$ENV_BIN/python" bbj_fit.py --source "$src" --loci "$locus" --modes "${MODES:-kanai,erv_false}" --jobs 1 --s-file "$BBJ_OUT/$src/s_parts/$locus.tsv"

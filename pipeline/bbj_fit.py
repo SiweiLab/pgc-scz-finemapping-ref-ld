@@ -41,6 +41,9 @@ RSCRIPT = os.environ.get("RSCRIPT", "Rscript")
 # Neale z times the BOLT-LMM gain (least-squares slope of Kanai's z on Neale's over the released variants); beta =
 # z * Neale se. Write such fits to their own BBJ_OUT.
 Z_INPUT = os.environ.get("Z_INPUT", "neale")
+# Z_INPUT=wgs (PANUKB): z from the UK Biobank WGS GWAS (WGS_Z table), beta = z * Pan-UKB se; set N_GWAS to its N.
+WGS_Z = os.environ.get("WGS_Z")
+KEEP_FILE = os.environ.get("KEEP_FILE")           # optional: one vkey per line; all other variants are dropped
 COHORT = os.environ.get("COHORT", "BBJ")
 R_SCRIPT = os.path.join(HERE, "methods", "run_susie_bbj.R")
 MASTER = os.path.join(INPUTS, f"master_{COHORT.lower()}.tsv.gz")
@@ -53,7 +56,11 @@ N = {"BBJ": {"Asthma": 175948, "COPD": 166670, "Glaucoma": 177351, "IPF": 178020
              "T2D": 177415, "Plt": 167295},
      "UKBB": {"Plt": 350474},
      # PANUKB: Pan-UKB phenotype manifest n_cases_EUR (continuous-30080-both_sexes-irnt)
-     "PANUKB": {"Plt": 407992}}[COHORT]
+     "PANUKB": {"Plt": 407992},
+     # FINNGEN: R13 manifest num_cases + num_controls
+     "FINNGEN": {"T2D": 89727 + 396292}}[COHORT]
+if os.environ.get("N_GWAS"):                      # e.g. 442098 for the UK Biobank WGS platelet GWAS
+    N = {t: int(os.environ["N_GWAS"]) for t in N}
 
 _ss_cache = {}
 
@@ -74,7 +81,25 @@ def bbj_ss(trait, region):
             s["beta_marginal"] = z * s["se_marginal"]
             print(f"{trait}: hybrid z, {int(ok.sum())} of {len(s)} rows Kanai's own, gain {gain:.4f}", file=sys.stderr)
         s["vkey"] = ld_io.make_vkey(s["chromosome"], s["position"], s["allele1"], s["allele2"])
-        _ss_cache.clear()                         # one trait at a time is enough when loci are grouped
+        if KEEP_FILE:                             # variant QC: fit only the listed vkeys
+            keep = set(pd.read_csv(KEEP_FILE, header=None, names=["vkey"]).vkey)
+            s = s[s.vkey.isin(keep)]
+            print(f"{trait}: KEEP_FILE keeps {len(s)} rows", file=sys.stderr)
+        if Z_INPUT == "wgs":
+            # WGS_Z: vkey, z_panukb, z_wgs on one allele (panukb_wgs_compare.py). The summary statistics' own z
+            # equals +-z_panukb, which gives the sign that puts z_wgs on this file's allele.
+            w = pd.read_csv(WGS_Z, sep="\t").drop_duplicates("vkey").set_index("vkey")
+            s = s[s.vkey.isin(w.index)].copy()
+            zs = (s["beta_marginal"] / s["se_marginal"]).to_numpy()
+            zp, zw = w.loc[s.vkey, "z_panukb"].to_numpy(), w.loc[s.vkey, "z_wgs"].to_numpy()
+            ok = np.abs(zp) > 0.5                 # sign is only reliable away from 0; check agreement there
+            rel = np.abs(np.abs(zs[ok]) - np.abs(zp[ok])) / np.abs(zp[ok])
+            if np.median(rel) > 0.02:
+                sys.exit(f"Z_INPUT=wgs: |z| of the summary statistics and z_panukb disagree (median rel {np.median(rel):.3f})")
+            sign = np.where(zs * zp >= 0, 1.0, -1.0)
+            s["beta_marginal"] = sign * zw * s["se_marginal"]
+            print(f"{trait}: WGS z for {len(s)} rows; |z| agreement median rel {np.median(rel):.4f}", file=sys.stderr)
+        _ss_cache.clear()                       # one trait at a time is enough when loci are grouped
         _ss_cache[trait] = s
     s = _ss_cache[trait]
     return s[s["region"] == region].drop_duplicates("vkey", keep=False).set_index("vkey")
@@ -146,7 +171,7 @@ def fit_locus(source, locus, modes):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--source", required=True, choices=["eas_panukb", "eas_gnomad", "eas_aou", "eur_panukb", "eur_gnomad", "eur_aou"])
+    ap.add_argument("--source", required=True, choices=["eas_panukb", "eas_gnomad", "eas_aou", "eur_panukb", "eur_gnomad", "eur_aou", "fin_gnomad", "eur_gctb"])
     ap.add_argument("--modes", default="kanai,erv_false")
     ap.add_argument("--loci")
     ap.add_argument("--jobs", type=int, default=2)
