@@ -1,0 +1,2 @@
+locus	source	p	s	lead	z_lead	kriging_outliers	max_abs_z_std_diff	slalom_outliers	slalom_suspicious	slalom_outliers_r2_095
+chr6_116082962_116549860_Plt	eur_aou	2765	0.019834639	6:116149920:A:C	-5.490412166629932	1	17.9776590257405	0	False	0

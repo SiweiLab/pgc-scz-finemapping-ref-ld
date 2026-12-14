@@ -1,0 +1,1 @@
+converged=TRUE niter=66 sigma2=1 check_prior_retry=FALSE susieR=0.14.2
