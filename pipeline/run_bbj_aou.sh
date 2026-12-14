@@ -55,8 +55,9 @@ POP=$(tr a-z A-Z <<< "$ANC")
 SRC=${ANC}_aou
 COH=$(tr A-Z a-z <<< "$COHORT")
 export BBJ_ROOT=${BBJ_ROOT:-$HOME/work/$AOU_STUDY}
-export LD_ROOT=$BBJ_ROOT/ld BBJ_DIR=$BBJ_ROOT/finemap BBJ_INPUTS=$BBJ_ROOT/inputs BBJ_OUT=${BBJ_OUT:-$BBJ_ROOT/fit}
-# BBJ_OUT and KEEP_FILE (bbj_fit.py) give a variant-QC refit its own tree, e.g. BBJ_OUT=$BBJ_ROOT/fit_qc
+export LD_ROOT=${LD_ROOT:-$BBJ_ROOT/ld} BBJ_DIR=$BBJ_ROOT/finemap BBJ_INPUTS=$BBJ_ROOT/inputs BBJ_OUT=${BBJ_OUT:-$BBJ_ROOT/fit}
+# BBJ_OUT and KEEP_FILE (bbj_fit.py) give a variant-QC refit its own tree, e.g. BBJ_OUT=$BBJ_ROOT/fit_qc;
+# LD_ROOT points the fit at another LD tree (e.g. PC-adjusted LD from corr_bed_aou.py --pcs)
 ENVDIR=${FINEMAP_ENV:-$HOME/envs/finemap_env}
 PY=${PY:-$([ -x "$ENVDIR/bin/python" ] && echo "$ENVDIR/bin/python" || echo python3)}
 export RSCRIPT=${RSCRIPT:-$(dirname "$PY")/Rscript}

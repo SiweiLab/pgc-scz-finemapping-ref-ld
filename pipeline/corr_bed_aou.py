@@ -46,6 +46,9 @@ ap.add_argument("--mem-gb", type=float, default=70.0,
                 help="submit a locus only while the estimated peak memory of the loci in flight plus its own stays under this "
                      "(ld_corr.peak_bytes); a locus above it runs alone")
 ap.add_argument("--local-dir", default=os.path.expanduser("~/work/bed_local"))
+ap.add_argument("--pcs", default=None,
+                help="n x m .npy, rows in .fam order: orthonormal basis of the centred PCs (pc_basis_aou.py). The LD is then "
+                     "the correlation after regressing the PCs out of the genotypes. Participant-level: local disk only")
 ap.add_argument("--compare", default=None, help="an earlier build_ld_aou.py --out tree to check against")
 ap.add_argument("--resume", action="store_true", help="skip loci whose extract npz already exists")
 ap.add_argument("--no-align", action="store_true")
@@ -58,6 +61,15 @@ import pandas as pd  # noqa: E402
 
 sys.path.insert(0, HERE)
 from ld_corr import corr, write_locus, peak_bytes  # noqa: E402
+
+_Q = {}
+
+
+def basis():
+    """--pcs, memory-mapped once per worker process; None without --pcs."""
+    if a.pcs and "Q" not in _Q:
+        _Q["Q"] = np.load(a.pcs, mmap_mode="r")
+    return _Q.get("Q")
 
 OUT = os.path.expanduser(a.out)
 AC = a.ancestry_code.lower()
@@ -98,7 +110,10 @@ def work(L, bed, idx, n, n_rows, alt_is_a1, rows):
     d_af = float(np.abs(af - rows["af"].to_numpy()).max())
     if d_af > 1e-9:
         raise ValueError(f"{L}: decoded AF differs from the row table by {d_af:.3g} (REF/ALT or row order)")
-    R = corr(G)
+    Q = basis()
+    if Q is not None and Q.shape[0] != G.shape[1]:
+        raise ValueError(f"{L}: --pcs has {Q.shape[0]} rows, the .bed {G.shape[1]} samples")
+    R = corr(G, Q=Q)
     del G
     write_locus(OUT, AC, L, rows, R)
     return dict(locus=L, n=len(idx), read_s=round(t1 - t0, 1), corr_s=round(time.time() - t1, 1), max_abs_daf=d_af)
@@ -179,6 +194,12 @@ def main():
         by_chr.setdefault(L.split("_")[0], []).append(L)
     chroms = sorted(by_chr, key=lambda c: int(c[3:]))
     say(f"{len(loci)} loci on {len(chroms)} chromosomes; {a.workers} workers x {a.threads} BLAS threads")
+    if a.pcs:
+        Q = np.load(a.pcs, mmap_mode="r")
+        assert Q.shape[0] == a.expected_n, f"--pcs has {Q.shape[0]} rows, expected {a.expected_n}"
+        dev = float(np.abs(np.asarray(Q).T @ np.asarray(Q) - np.eye(Q.shape[1])).max())
+        assert dev < 1e-6, f"--pcs is not orthonormal (max |Q'Q - I| {dev:.2g})"
+        say(f"PC-adjusted LD: {Q.shape[1]} covariate directions from {a.pcs}")
 
     done, failed = [], []
     pending = []                                    # (chrom, local dir, futures)
