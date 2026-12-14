@@ -1,0 +1,15 @@
+run	n_loci	n_files	n_false	L	coverage
+b34_noambig_2026-09/SuSiE-merged	250	250	0	10.0	0.99
+cov095_2026-10/noambig/SuSiE-merged_L5_cov095	250	250	0	5.0	0.95
+l_sweep_2026-09/SuSiE-merged_L1	250	250	0	1.0	0.99
+l_sweep_2026-09/SuSiE-merged_L3	250	250	0	3.0	0.99
+l_sweep_2026-09/SuSiE-merged_L5	250	250	0	5.0	0.99
+l_sweep_v2_2026-10/noambig/SuSiE-merged_L1	250	250	0	1.0	0.99
+l_sweep_v2_2026-10/noambig/SuSiE-merged_L3	250	250	0	3.0	0.99
+l_sweep_v2_2026-10/noambig/SuSiE-merged_L5	250	250	0	5.0	0.99
+l_sweep_v2_2026-10/primary/SuSiE-merged_L1	250	250	0	1.0	0.99
+l_sweep_v2_2026-10/primary/SuSiE-merged_L3	250	250	0	3.0	0.99
+l_sweep_v2_2026-10/primary/SuSiE-merged_L5	250	250	0	5.0	0.99
+primary_2026-09/SuSiE-merged	250	250	0		0.99
+primary_v2_2026-09/noambig/SuSiE-merged	250	250	0	10.0	0.99
+primary_v2_2026-09/primary/SuSiE-merged	250	250	0	10.0	0.99

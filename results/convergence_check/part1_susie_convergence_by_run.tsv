@@ -1,0 +1,5 @@
+run	arm	analysis	n_loci	n_false
+b34_noambig_2026-09	EUR-SuSiE-RSS	eur	250	0
+primary_2026-09	EUR-SuSiE-RSS	eur	250	0
+primary_v2_2026-09/noambig	EUR-SuSiE-RSS	eur	250	0
+primary_v2_2026-09/primary	EUR-SuSiE-RSS	eur	250	0
