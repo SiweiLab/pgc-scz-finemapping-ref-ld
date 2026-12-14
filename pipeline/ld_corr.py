@@ -31,7 +31,15 @@ def corr(G, chunk_bytes=2e9):
         ss += (X * X).sum(1)
         P += X @ X.T
     d = 1.0 / np.sqrt(ss)
-    return (P * d[:, None] * d[None, :]).astype(np.float32)
+    P *= d[:, None]          # in place: (P * d_i) * d_j as before, bit-identical, without two more k x k float64 temporaries
+    P *= d[None, :]
+    return P.astype(np.float32)
+
+
+def peak_bytes(k, n, chunk_bytes=2e9):
+    """Upper estimate of one locus's peak memory in the .bed path (corr_bed_aou.work): the .bed rows and the decoded int8
+    matrix (1.25 k n), P in float64 plus its float32 copy (12 k^2), and the float64 chunk with its temporaries."""
+    return 1.25 * k * n + 12.0 * k * k + 3 * chunk_bytes
 
 
 def write_locus(out, ac, L, rows, R):

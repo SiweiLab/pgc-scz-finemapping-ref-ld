@@ -28,7 +28,7 @@ import subprocess
 import sys
 import threading
 import time
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ap = argparse.ArgumentParser()
@@ -42,6 +42,9 @@ ap.add_argument("--loci", default=None, help="comma-separated loci (default: eve
 ap.add_argument("--chroms", default=None, help="comma-separated chromosomes, e.g. chr10")
 ap.add_argument("--workers", type=int, default=4)
 ap.add_argument("--threads", type=int, default=8, help="BLAS threads per worker")
+ap.add_argument("--mem-gb", type=float, default=70.0,
+                help="submit a locus only while the estimated peak memory of the loci in flight plus its own stays under this "
+                     "(ld_corr.peak_bytes); a locus above it runs alone")
 ap.add_argument("--local-dir", default=os.path.expanduser("~/work/bed_local"))
 ap.add_argument("--compare", default=None, help="an earlier build_ld_aou.py --out tree to check against")
 ap.add_argument("--resume", action="store_true", help="skip loci whose extract npz already exists")
@@ -54,7 +57,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 sys.path.insert(0, HERE)
-from ld_corr import corr, write_locus  # noqa: E402
+from ld_corr import corr, write_locus, peak_bytes  # noqa: E402
 
 OUT = os.path.expanduser(a.out)
 AC = a.ancestry_code.lower()
@@ -179,6 +182,7 @@ def main():
 
     done, failed = [], []
     pending = []                                    # (chrom, local dir, futures)
+    inflight = {}                                   # future -> (locus, estimated peak bytes)
     prefetch = {}
 
     def start_fetch(c):
@@ -215,6 +219,8 @@ def main():
             d = box["d"]
             rows, n, alt_is_a1 = load_chrom(c, d)
             say(f"[B] {c}: {len(rows):,} rows x {n:,} samples, ALT is A1: {alt_is_a1} (waited {time.time() - t0:.0f} s)")
+            if i + 1 < len(chroms):                 # fetch the next chromosome while this one's submission waits on memory
+                start_fetch(chroms[i + 1])
             futs = []
             for L in sorted(by_chr[c], key=lambda L: -int(rows["ids"].map(lambda x: L in x).sum())):
                 m = rows["ids"].map(lambda x: L in x).to_numpy()
@@ -222,13 +228,20 @@ def main():
                     failed.append(L)
                     say(f"[FAIL] {L}: no rows")
                     continue
+                est = peak_bytes(int(m.sum()), n)
+                for f in [f for f in inflight if f.done()]:
+                    del inflight[f]
+                while inflight and sum(e for _, e in inflight.values()) + est > a.mem_gb * 1e9:
+                    wait(list(inflight), return_when=FIRST_COMPLETED)     # memory guard: let a running locus finish first
+                    for f in [f for f in inflight if f.done()]:
+                        del inflight[f]
                 sub = rows.loc[m, ["vkey", "contig", "position", "ref", "alt", "af", "call_rate"]].reset_index(drop=True)
-                futs.append((L, ex.submit(work, L, f"{d}/{c}.bed", np.flatnonzero(m), n, len(rows), alt_is_a1, sub)))
+                f = ex.submit(work, L, f"{d}/{c}.bed", np.flatnonzero(m), n, len(rows), alt_is_a1, sub)
+                inflight[f] = (L, est)
+                futs.append((L, f))
             pending.append((c, d, futs))
-            while len(pending) > 1:                 # at most two chromosomes on disk, plus the one being fetched
+            while len(pending) > 2:                 # up to three chromosome dirs on disk: two computing, one fetched
                 finish(*pending.pop(0))
-            if i + 1 < len(chroms):
-                start_fetch(chroms[i + 1])
         while pending:
             finish(*pending.pop(0))
     say(f"[time] C: {time.time() - t_all:.0f} s; built {len(done)}, failed {len(failed)}")
