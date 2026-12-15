@@ -1,0 +1,11 @@
+a,b,d_auprc,d_lo,d_hi,rec_a_only,rec_b_only,mcnemar_p
+finemap_insample,eur_gnomad,0.5754,0.5328,0.6134,65,0,0.0
+finemap_insample,eur_gctb,0.2247,0.1938,0.2562,35,0,0.0
+finemap_insample,eur_aou,0.2972,0.2527,0.3417,32,0,0.0
+finemap_insample,eur_wgsz,0.7112,0.6792,0.7392,144,0,0.0
+eur_gnomad,eur_gctb,-0.3508,-0.3907,-0.3089,11,41,0.0
+eur_gnomad,eur_aou,-0.2782,-0.3202,-0.2365,11,44,0.0
+eur_gnomad,eur_wgsz,0.1357,0.0976,0.1764,94,15,0.0
+eur_gctb,eur_aou,0.0725,0.0287,0.1159,20,23,0.7608
+eur_gctb,eur_wgsz,0.4865,0.4485,0.5238,120,11,0.0
+eur_aou,eur_wgsz,0.414,0.3689,0.4588,120,8,0.0

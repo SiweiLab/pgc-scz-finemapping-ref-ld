@@ -1,0 +1,4 @@
+panel,regions,discordant,median_s,auroc_s,spearman_s_maxdpip,spearman_p
+eur_gnomad,621,238,0.0051,0.6569,0.3044,0.0
+eur_gctb,621,108,0.0017,0.556,0.1464,0.0003
+eur_aou,621,111,0.0135,0.5812,0.1458,0.0003
