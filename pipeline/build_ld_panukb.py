@@ -74,8 +74,8 @@ def build_locus(P, locus, out_root, source, master):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("out_dir")
-    ap.add_argument("--pop", default="EAS", choices=["AFR", "AMR", "CSA", "EAS", "EUR", "MID", "NFE", "FIN"],
-                    help="NFE (non-Finnish European) and FIN (Finnish) are gnomAD only: gnomAD has no EUR matrix")
+    ap.add_argument("--pop", default="EAS", choices=["AFR", "AMR", "CSA", "EAS", "EUR", "MID", "NFE"],
+                    help="NFE (non-Finnish European) is gnomAD only: gnomAD has no EUR matrix")
     ap.add_argument("--flavor", default="panukb", choices=["panukb", "gnomad"],
                     help="panukb: Pan-UKB in-sample LD; gnomad: gnomAD v2.1.1 common.adj LD")
     ap.add_argument("--source", help="output source name (default: {pop}_{flavor}, lower case)")
@@ -85,7 +85,7 @@ def main():
     ap.add_argument("--cache", default=os.path.join(os.environ.get("TMPDIR", "/tmp"), "panukb_cache"))
     ap.add_argument("--workers", type=int, default=4, help="parallel block downloads per locus")
     a = ap.parse_args()
-    if (a.flavor, a.pop) in (("gnomad", "EUR"), ("panukb", "NFE"), ("panukb", "FIN")):
+    if (a.flavor, a.pop) in (("gnomad", "EUR"), ("panukb", "NFE")):
         sys.exit(f"no {a.pop} matrix in {a.flavor}: European is NFE in gnomAD, EUR in Pan-UKB")
     source = a.source or f"{a.pop.lower()}_{a.flavor}"
     loci = a.loci.split(",") if a.loci else [x.strip() for x in open(a.loci_file) if x.strip()]

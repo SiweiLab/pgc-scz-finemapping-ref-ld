@@ -25,7 +25,7 @@ import numpy as np
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SOURCES = ("eur_gctb", "eas_aou", "eur_aou", "eur_polyfun", "eas_panukb", "eas_gnomad", "eur_panukb", "eur_gnomad", "fin_gnomad")
+SOURCES = ("eur_gctb", "eas_aou", "eur_aou", "eur_polyfun", "eas_panukb", "eas_gnomad", "eur_panukb", "eur_gnomad")
 ANCESTRIES = ("eur", "eas", "core")
 DEFAULT_MASTER = os.path.join(HERE, "..", "inputs", "master_variants_250.tsv.gz")
 
