@@ -14,6 +14,8 @@ a <- commandArgs(trailingOnly = TRUE)
 if (length(a) != 4) stop("usage: run_susie_bbj.R IN_DIR N MODE OUT_TSV")
 in_dir <- a[1]; n <- as.numeric(a[2]); mode <- a[3]; out <- a[4]
 if (mode != "manuscript") stop("MODE must be manuscript")
+# SUSIE_MAX_ITER: iteration cap (susieR default 100); only for the non-convergence follow-up, never the main fits
+mi <- if (nzchar(Sys.getenv("SUSIE_MAX_ITER"))) as.integer(Sys.getenv("SUSIE_MAX_ITER")) else 100L
 
 ss <- read.table(file.path(in_dir, "ss.tsv"), header = TRUE, sep = "\t")
 p <- nrow(ss)
@@ -30,11 +32,12 @@ R <- (R + t(R)) / 2
 
 retried <- FALSE
 z <- ss$beta / ss$se
-f <- tryCatch(susie_rss(z = z, R = R, n = n, L = 10, coverage = 0.95, min_abs_corr = 0.1),
+f <- tryCatch(susie_rss(z = z, R = R, n = n, L = 10, coverage = 0.95, min_abs_corr = 0.1, max_iter = mi),
               error = function(e) {
                 if (!grepl("prior variance is unreasonably large", conditionMessage(e))) stop(e)
                 retried <<- TRUE
-                susie_rss(z = z, R = R, n = n, L = 10, coverage = 0.95, min_abs_corr = 0.1, check_prior = FALSE)
+                susie_rss(z = z, R = R, n = n, L = 10, coverage = 0.95, min_abs_corr = 0.1, check_prior = FALSE,
+                          max_iter = mi)
               })
 
 if (is.null(f$pip)) f$pip <- susie_get_pip(f)

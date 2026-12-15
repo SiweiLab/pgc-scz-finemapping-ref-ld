@@ -18,7 +18,7 @@ max |PIP - benchmark PIP| over the region.
 
   python score_bbj.py --fit FIT_DIR --bbj BENCH_DIR [--sources eur_gnomad,eur_gctb,eur_aou] [--mode manuscript] --out OUT
                       [--loci-subset LOCI_TXT]
-Writes OUT/summary_{mode}.csv, OUT/per_trait_{mode}.csv, OUT/unsupported_{mode}.csv, OUT/s_{mode}.csv.
+Writes OUT/pr_curve_{mode}.csv (recall over every positive, precision, per PIP threshold), OUT/summary_{mode}.csv, OUT/per_trait_{mode}.csv, OUT/unsupported_{mode}.csv, OUT/s_{mode}.csv.
 """
 import argparse
 import glob
@@ -166,10 +166,13 @@ def main():
 
     rng = np.random.default_rng(1)
     W = rng.multinomial(len(loci), np.ones(len(loci)) / len(loci), size=N_BOOT).astype(float)
-    rows, boot, rec, unsup, per_trait, disc = [], {}, {}, [], [], {}
+    rows, boot, rec, unsup, per_trait, disc, curves = [], {}, {}, [], [], {}, []
     for name, run in runs.items():
         u = run_table(run, bench, loci)
         tp, n, bpos, spos = counts(u, loci)
+        T, Nc = tp.sum(0), n.sum(0)
+        curves.append(pd.DataFrame({"run": name, "threshold": THR, "calls": Nc.astype(int), "tp": T.astype(int),
+                                    "recall": T / bpos.sum(), "precision": np.where(Nc > 0, T / np.maximum(Nc, 1), np.nan)}))
         boot[name] = np.array([auprc(w @ tp, w @ n, w @ bpos) for w in W])
         rec[name] = recovered(u, run, conf, lead)
         fp = u[u.incs & (u.pip > 0.5) & (u.pb <= 0.1)]
@@ -195,6 +198,7 @@ def main():
         disc[name] = pd.DataFrame({"discordant": bad, "max_abs_dpip": dpip})
 
     summ = pd.DataFrame(rows)
+    pd.concat(curves).round(5).to_csv(os.path.join(a.out, f"pr_curve_{a.mode}.csv"), index=False)
     names = list(runs)
     pairs = [(x, y) for i, x in enumerate(names) for y in names[i + 1:]]
     comp = []

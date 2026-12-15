@@ -15,8 +15,9 @@ Computed where the LD lives (Randi; the Workbench for AoU). Output is one summar
 MAF is folded (min(f, 1 - f)), so it needs no allele orientation; a flip near 0.5 is missed.
 
 Usage: python panel_locus_features.py --source eur_gnomad --ld-root LD --master MASTER --gwas GWAS_TABLE --af AF_TSV
-         --loci LOCI_TXT --out OUT_TSV [--insample-ld-root LD --insample-source eur_panukb] [--wgs-z WGS_Z]
+         --loci LOCI_TXT --out OUT_TSV [--insample-ld-root LD --insample-source eur_panukb] [--wgs-z WGS_Z] [--keep VKEYS]
   GWAS_TABLE: PANUKB.Plt.Kanai2021.SuSiE.tsv.gz (beta_marginal, se_marginal); AF_TSV: vkey, maf_gwas.
+  --keep VKEYS: restrict the GWAS variants (and so coverage, lead, |z| sets) to a QC list.
   --wgs-z (vkey, z_panukb, z_wgs): use |z_wgs| for the |z| > 4 sets, as the WGS-z arm fits.
 """
 import argparse
@@ -56,6 +57,7 @@ def main():
     ap.add_argument("--insample-ld-root")
     ap.add_argument("--insample-source", default="eur_panukb")
     ap.add_argument("--wgs-z")
+    ap.add_argument("--keep", help="vkeys, one per line: only these GWAS variants count (the variant QC the fits used)")
     ap.add_argument("--max-eig-p", type=int, default=6000)
     a = ap.parse_args()
     loci = [x.strip() for x in open(a.loci) if x.strip()]
@@ -63,6 +65,8 @@ def main():
                     usecols=["chromosome", "position", "allele1", "allele2", "region", "beta_marginal", "se_marginal"])
     g["vkey"] = ld_io.make_vkey(g.chromosome, g.position, g.allele1, g.allele2)
     g["absz"] = (g.beta_marginal / g.se_marginal).abs()
+    if a.keep:
+        g = g[g.vkey.isin(set(pd.read_csv(a.keep, header=None, dtype=str)[0]))]
     if a.wgs_z:
         w = pd.read_csv(a.wgs_z, sep="\t").drop_duplicates("vkey").set_index("vkey").z_wgs.abs()
         g = g[g.vkey.isin(w.index)].copy()
