@@ -1,0 +1,4 @@
+a,b,d_auprc,d_lo,d_hi,rec_a_only,rec_b_only,mcnemar_p
+finemap_insample,eur_panukb,0.1514,0.0754,0.228,24,8,0.007
+finemap_insample,eur_gnomad,0.5509,0.4864,0.6145,34,5,0.0
+eur_panukb,eur_gnomad,0.3996,0.3606,0.4363,15,2,0.0023
