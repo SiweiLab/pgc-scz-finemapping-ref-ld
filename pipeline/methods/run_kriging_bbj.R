@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# BBJ second example: susieR 0.14.2 estimate_s_rss + kriging_rss on the exact z and LD given to SuSiE (bbj_fit.py).
+# Pan-UKB platelet example: susieR 0.14.2 estimate_s_rss + kriging_rss on the exact z and LD given to SuSiE (bbj_fit.py).
 # Usage: Rscript run_kriging_bbj.R IN_DIR N OUT_TSV
 #   IN_DIR/z.tsv  column z;  IN_DIR/R.bin  float32 p x p
 # Output: a header comment "# s=..." then one row per variant: condmean, condvar, z_std_diff, logLR,

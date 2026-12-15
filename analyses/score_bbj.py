@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""BBJ second example: score SuSiE on reference EAS LD against BBJ's in-sample SuSiE (Kanai et al. 2021).
+"""Pan-UKB platelet example: score SuSiE on reference LD panels against the in-sample benchmark (panukb_bench.py).
 
-Definitions are those of score_susiex_panels.py (Supplementary Fig. 12), with BBJ in-sample SuSiE as the benchmark:
-  regions        BBJ regions with at least one benchmark 95% CS (cs_id != -1), autosomes only
+Definitions are those of score_susiex_panels.py (Supplementary Fig. 12), with the in-sample SuSiE fit (Pan-UKB EUR z + Pan-UKB EUR LD) as the benchmark:
+  regions        loci with at least one benchmark 95% CS (cs_id != -1), autosomes only
   positives      benchmark PIP > 0.1
   call           a member of one of the run's 95% CSs (min |r| >= 0.5) at PIP above the threshold
   auprc_allpos   recall over EVERY benchmark positive, variants the panel lacks included (primary)
@@ -10,12 +10,14 @@ Definitions are those of score_susiex_panels.py (Supplementary Fig. 12), with BB
   confident      single-CS benchmark regions with max PIP >= 0.1; recovered = exactly one CS whose top variant is the
                  benchmark's top variant
   fp50 / fp90    in-CS calls at PIP > 0.5 / 0.9 with benchmark PIP <= 0.1 ("unsupported")
-  noise floor    BBJ in-sample FINEMAP (cs_id != -1 as its CSs), scored the same way: method disagreement, same LD
+  noise floor    the FINEMAP-named table from panukb_bench.py (--floor-mode; the same in-sample fit when both modes
+                 are manuscript, so it reproduces the benchmark), scored the same way
 Panel differences: region bootstrap (2,000) for AUPRC, exact McNemar test for recovery.
 s: AUROC for a discordant region (an unsupported call, or a confident region not recovered), and Spearman with the
 max |PIP - benchmark PIP| over the region.
 
-  python score_bbj.py [--fit ~/work/bbj/fit] [--bbj ~/work/bbj/finemap] [--mode kanai] [--out ../results/bbj]
+  python score_bbj.py --fit FIT_DIR --bbj BENCH_DIR [--sources eur_gnomad,eur_gctb,eur_aou] [--mode manuscript] --out OUT
+                      [--loci-subset LOCI_TXT]
 Writes OUT/summary_{mode}.csv, OUT/per_trait_{mode}.csv, OUT/unsupported_{mode}.csv, OUT/s_{mode}.csv.
 """
 import argparse
@@ -29,8 +31,8 @@ from scipy.stats import binomtest, mannwhitneyu, spearmanr
 HERE = os.path.dirname(os.path.abspath(__file__))
 THR = np.round(np.arange(0.99, 0.0, -0.01), 2)
 N_BOOT = 2000
-SOURCES = ["eas_panukb", "eas_gnomad", "eas_aou"]
-COHORT = "BBJ"
+SOURCES = ["eur_gnomad", "eur_gctb", "eur_aou"]
+COHORT = "PANUKB"
 
 
 def vkey(df):
@@ -117,12 +119,15 @@ def auroc(score, label):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--fit", default=os.path.expanduser("~/work/bbj/fit"))
-    ap.add_argument("--bbj", default=os.path.expanduser("~/work/bbj/finemap"))
-    ap.add_argument("--mode", default="kanai")
-    ap.add_argument("--cohort", default="BBJ", help="BBJ, or UKBB (then --sources eur_panukb,eur_gnomad,...)")
-    ap.add_argument("--sources", help="comma-separated LD sources (default: the EAS ones)")
-    ap.add_argument("--out", default=os.path.join(HERE, "..", "results", "bbj"))
+    ap.add_argument("--fit", default=os.path.expanduser("~/work/panukb_plt/fit"))
+    ap.add_argument("--bbj", default=os.path.expanduser("~/work/panukb_plt/bench_ms"),
+                    help="benchmark tables from panukb_bench.py")
+    ap.add_argument("--mode", default="manuscript")
+    ap.add_argument("--cohort", default="PANUKB", help="file prefix of the benchmark tables (panukb_bench.py)")
+    ap.add_argument("--sources", help="comma-separated LD sources (default: eur_gnomad,eur_gctb,eur_aou)")
+    ap.add_argument("--out", default=os.path.join(HERE, "..", "results", "panukb_plt", "manuscript", "bench_ms"))
+    ap.add_argument("--loci-subset", help="file of locus names, one per line: score only these (a sensitivity "
+                                          "analysis, e.g. loci genome-wide significant in a second GWAS)")
     a = ap.parse_args()
     global COHORT, SOURCES
     COHORT = a.cohort
@@ -145,6 +150,10 @@ def main():
         if miss:
             print(f"{s}: {len(miss)} benchmark regions not fitted, dropped for every run: {sorted(miss)[:5]}")
         loci &= f
+    if a.loci_subset:
+        sub = {x.strip() for x in open(a.loci_subset) if x.strip()}
+        print(f"--loci-subset: {len(loci & sub)} of {len(loci)} regions kept ({len(sub - loci)} listed loci not scored)")
+        loci &= sub
     loci = sorted(loci)
     b = bench[bench.locus.isin(loci)]
     ncs = b[b.cs_id != -1].groupby("locus").cs_id.nunique()

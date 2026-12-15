@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BBJ second example: LD-consistency checks per region and panel, on the exact z and LD given to SuSiE.
+"""Pan-UKB platelet example: LD-consistency checks per region and panel, on the exact z and LD given to SuSiE.
 
   s        susieR estimate_s_rss (in R, with kriging)
   kriging  susieR kriging_rss; a variant is an outlier by susieR's rule (logLR > 2 and |z| > 2)
@@ -8,7 +8,7 @@ Variants: those in the fit output (bbj_fit.py), i.e. the GWAS variants the panel
 mode, the same set rebuilt from the GWAS and the LD.
 
 Writes OUT/{source}/checks/{locus}.tsv.gz (a row per variant) and OUT/{source}/checks/{locus}.summary.tsv (one row).
-Resumable. Usage: python bbj_checks.py --source eas_panukb --loci L1[,L2]
+Resumable. Usage: python bbj_checks.py --source eur_gnomad --loci L1[,L2]
 Environment as bbj_fit.py.
 """
 import argparse
@@ -37,7 +37,7 @@ def check(source, locus):
     if os.path.exists(summ):
         return "skip"
     fit = None
-    for m in ("manuscript", "erv_false", "kanai"):       # same variants in every mode
+    for m in ("manuscript",):
         f = os.path.join(OUT, source, m, f"{locus}.tsv.gz")
         if os.path.exists(f):
             fit = pd.read_csv(f, sep="\t", usecols=["vkey", "z"])

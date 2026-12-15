@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""BBJ second example: fit SuSiE on BBJ summary statistics with a reference EAS LD panel.
+"""Pan-UKB platelet example: fit SuSiE on Pan-UKB EUR summary statistics with a reference LD panel.
 
-For each locus (from bbj_master.py) and LD source (eas_panukb, eas_gnomad, later eas_aou):
-  - the BBJ variants the panel carries, with beta and se from the released SuSiE table (signed to allele2,
-    which the master uses as ref_a1, so ld_io.load_ld returns R on the same scale);
-  - susieR 0.14.2 with Kanai et al. 2021's settings (methods/run_susie_bbj.R), mode kanai and/or erv_false;
+For each locus (from bbj_master.py --cohort PANUKB) and LD source (eur_panukb = in-sample benchmark, eur_gnomad,
+eur_gctb, eur_aou):
+  - the GWAS variants the panel carries, with beta and se from the PANUKB.{trait}.Kanai2021.SuSiE.tsv.gz table
+    (signed to allele2, which the master uses as ref_a1, so ld_io.load_ld returns R on the same scale);
+  - susieR 0.14.2 via methods/run_susie_bbj.R, mode manuscript (the manuscript's SuSiE-RSS settings);
   - s = susieR::estimate_s_rss (susier_s.py, exact port), with the same n.
 Writes OUT/{source}/{mode}/{locus}.tsv.gz: vkey, beta, se, z, pip, cs, cs_min_abs_corr; and OUT/{source}/s.tsv.
 Resumable: a locus whose output exists is skipped.
 
-Usage: python bbj_fit.py --source eas_panukb [--modes kanai,erv_false] [--loci L1,L2] [--jobs 4]
-Environment: COHORT (BBJ; UKBB for the UKBB example, inputs from ukbb_prepare.py), LD_ROOT (default ~/work/bbj/ld), BBJ_DIR (~/work/bbj/finemap), BBJ_INPUTS (~/work/bbj/inputs),
-             BBJ_OUT (~/work/bbj/fit), RSCRIPT (Rscript)
+Usage: python bbj_fit.py --source eur_gnomad [--modes manuscript] [--loci L1,L2] [--jobs 4]
+Environment: COHORT (PANUKB), LD_ROOT, BBJ_DIR (GWAS table), BBJ_INPUTS (master, loci), BBJ_OUT, RSCRIPT;
+             KEEP_FILE, Z_INPUT=wgs with WGS_Z, N_GWAS (see below)
 """
 import argparse
 import glob
@@ -32,33 +33,21 @@ import ld_io  # noqa: E402
 from susier_s import estimate_s_rss  # noqa: E402
 
 H = os.path.expanduser
-LD_ROOT = os.environ.get("LD_ROOT", H("~/work/bbj/ld"))
-BBJ_DIR = os.environ.get("BBJ_DIR", H("~/work/bbj/finemap"))
-INPUTS = os.environ.get("BBJ_INPUTS", H("~/work/bbj/inputs"))
-OUT = os.environ.get("BBJ_OUT", H("~/work/bbj/fit"))
+LD_ROOT = os.environ.get("LD_ROOT", H("~/work/panukb_plt/ld"))
+BBJ_DIR = os.environ.get("BBJ_DIR", H("~/work/panukb_plt/finemap"))
+INPUTS = os.environ.get("BBJ_INPUTS", H("~/work/panukb_plt/inputs"))
+OUT = os.environ.get("BBJ_OUT", H("~/work/panukb_plt/fit"))
 RSCRIPT = os.environ.get("RSCRIPT", "Rscript")
-# Z_INPUT=hybrid (UKBB only): Kanai's own z where his release has it (CS or PIP > 0.001 variants), elsewhere the
-# Neale z times the BOLT-LMM gain (least-squares slope of Kanai's z on Neale's over the released variants); beta =
-# z * Neale se. Write such fits to their own BBJ_OUT.
-Z_INPUT = os.environ.get("Z_INPUT", "neale")
 # Z_INPUT=wgs (PANUKB): z from the UK Biobank WGS GWAS (WGS_Z table), beta = z * Pan-UKB se; set N_GWAS to its N.
 WGS_Z = os.environ.get("WGS_Z")
 KEEP_FILE = os.environ.get("KEEP_FILE")           # optional: one vkey per line; all other variants are dropped
-COHORT = os.environ.get("COHORT", "BBJ")
+COHORT = os.environ.get("COHORT", "PANUKB")
 R_SCRIPT = os.path.join(HERE, "methods", "run_susie_bbj.R")
 MASTER = os.path.join(INPUTS, f"master_{COHORT.lower()}.tsv.gz")
 LOCI_FILE = os.path.join(INPUTS, f"loci_{COHORT.lower()}.txt")
 
-# GWAS N: the N column of each BBJ GWAS file (hum0197.v3, NHA000162); platelets (BOLT-LMM, no N column):
-# median of 1 / (2 p (1-p) SE^2) over common variants at the start of the file.
-# UKBB: Neale lab round 2 n_complete_samples, median over the trait's variants (ukbb_prepare.py prints it).
-N = {"BBJ": {"Asthma": 175948, "COPD": 166670, "Glaucoma": 177351, "IPF": 178020, "IS": 174686,
-             "T2D": 177415, "Plt": 167295},
-     "UKBB": {"Plt": 350474},
-     # PANUKB: Pan-UKB phenotype manifest n_cases_EUR (continuous-30080-both_sexes-irnt)
-     "PANUKB": {"Plt": 407992},
-     # FINNGEN: R13 manifest num_cases + num_controls
-     "FINNGEN": {"T2D": 89727 + 396292}}[COHORT]
+# GWAS N. PANUKB: Pan-UKB phenotype manifest n_cases_EUR (continuous-30080-both_sexes-irnt)
+N = {"PANUKB": {"Plt": 407992}}[COHORT]
 if os.environ.get("N_GWAS"):                      # e.g. 442098 for the UK Biobank WGS platelet GWAS
     N = {t: int(os.environ["N_GWAS"]) for t in N}
 
@@ -69,17 +58,8 @@ def bbj_ss(trait, region):
     if trait not in _ss_cache:
         f = os.path.join(BBJ_DIR, f"{COHORT}.{trait}.Kanai2021.SuSiE.tsv.gz")
         s = pd.read_csv(f, sep="\t", dtype={"chromosome": str},
-                        usecols=lambda c: c in ("chromosome", "position", "allele1", "allele2", "region",
-                                                "beta_marginal", "se_marginal", "z_kanai"))
-        if Z_INPUT == "hybrid":
-            if "z_kanai" not in s:
-                sys.exit("Z_INPUT=hybrid needs the z_kanai column (ukbb_prepare.py)")
-            zn = s["beta_marginal"] / s["se_marginal"]
-            ok = s["z_kanai"].notna()
-            gain = float(np.sum(s.z_kanai[ok] * zn[ok]) / np.sum(zn[ok] ** 2))
-            z = np.where(ok, s["z_kanai"], gain * zn)
-            s["beta_marginal"] = z * s["se_marginal"]
-            print(f"{trait}: hybrid z, {int(ok.sum())} of {len(s)} rows Kanai's own, gain {gain:.4f}", file=sys.stderr)
+                        usecols=["chromosome", "position", "allele1", "allele2", "region", "beta_marginal",
+                                 "se_marginal"])
         s["vkey"] = ld_io.make_vkey(s["chromosome"], s["position"], s["allele1"], s["allele2"])
         if KEEP_FILE:                             # variant QC: fit only the listed vkeys
             keep = set(pd.read_csv(KEEP_FILE, header=None, names=["vkey"]).vkey)
@@ -171,8 +151,8 @@ def fit_locus(source, locus, modes):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--source", required=True, choices=["eas_panukb", "eas_gnomad", "eas_aou", "eur_panukb", "eur_gnomad", "eur_aou", "fin_gnomad", "eur_gctb"])
-    ap.add_argument("--modes", default="kanai,erv_false")
+    ap.add_argument("--source", required=True, choices=["eur_panukb", "eur_gnomad", "eur_aou", "eur_gctb"])
+    ap.add_argument("--modes", default="manuscript")
     ap.add_argument("--loci")
     ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--s-file", help="where to write s (default OUT/{source}/s.tsv); one per task on a cluster")

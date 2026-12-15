@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""BBJ second example: turn Kanai et al. 2021 BBJ SuSiE tables into a master variant table for ld_io.
+"""Pan-UKB platelet example: turn the per-locus GWAS table into a master variant table for ld_io.
 
-Input: the per-trait BBJ.{Trait}.Kanai2021.SuSiE.tsv.gz files from NBDC hum0197 (NHA000163), which hold every
-variant in each fine-mapped 3 Mb region with the GWAS input (beta, se) and the in-sample SuSiE result.
+Input: {COHORT}.{Trait}.Kanai2021.SuSiE.tsv.gz from panukb_loci.py (every Pan-UKB variant in each PGC3-rule locus,
+with beta and se; the "Kanai2021" name is the table layout the scripts share).
 
 Output (OUT_DIR):
-  master_bbj.tsv.gz  one row per (locus, variant), columns ld_io.load_master expects. ref_a1 = allele2, BBJ's
+  master_bbj.tsv.gz  one row per (locus, variant), columns ld_io.load_master expects. ref_a1 = allele2, the GWAS's
                      effect allele, so LD built against it is signed like beta.
   loci_bbj.txt       locus names, one per line: chr{c}_{start}_{end}_{Trait}
   regions_bbj.tsv    locus, trait, region, n_variants, span_Mb
 
-Usage: python bbj_master.py BBJ_DIR OUT_DIR [--traits Asthma,COPD,...] [--cohort BBJ|UKBB]
-With --cohort UKBB it reads UKBB.{Trait}.Kanai2021.SuSiE.tsv.gz (ukbb_prepare.py) and writes *_ukbb.*.
+Usage: python bbj_master.py GWAS_DIR OUT_DIR [--traits Plt] [--cohort PANUKB]
+Reads {COHORT}.{Trait}.Kanai2021.SuSiE.tsv.gz (panukb_loci.py) and writes *_{cohort}.*.
 """
 import argparse
 import glob
@@ -32,7 +32,7 @@ def main():
     ap.add_argument("bbj_dir")
     ap.add_argument("out_dir")
     ap.add_argument("--traits", help="comma-separated trait names as in the file names (default: all found)")
-    ap.add_argument("--cohort", default="BBJ", help="file prefix: BBJ or UKBB")
+    ap.add_argument("--cohort", default="PANUKB", help="file prefix")
     a = ap.parse_args()
     files = sorted(glob.glob(os.path.join(a.bbj_dir, f"{a.cohort}.*.Kanai2021.SuSiE.tsv.gz")))
     want = set(a.traits.split(",")) if a.traits else None
@@ -56,8 +56,8 @@ def main():
         m = pd.DataFrame({"locus": s["locus"], "vkey": s["vkey"], "chr": chrom[s.index], "bp": s["position"],
                           "rsid": s["rsid"], "ref_a1": s["allele2"].str.upper(), "ref_a2": s["allele1"].str.upper()})
         m["palindromic"] = [(x, y) in PALIN for x, y in zip(m["ref_a1"], m["ref_a2"])]
-        m["in_eur_ss"] = a.cohort != "BBJ"
-        m["in_eas_ss"] = a.cohort == "BBJ"
+        m["in_eur_ss"] = True
+        m["in_eas_ss"] = False
         m["in_core_ss"] = True
         m["trait"] = trait
         parts.append(m)

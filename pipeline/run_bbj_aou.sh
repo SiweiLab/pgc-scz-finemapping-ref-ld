@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-# AoU LD for the second examples: build the LD for a study's regions from the AoU v9 ACAF splitMT, then fit SuSiE
+# AoU LD for the Pan-UKB platelet example: build the LD for its loci from the AoU v9 ACAF splitMT, then fit SuSiE
 # (bbj_fit.py) and run the LD checks (bbj_checks.py: s, kriging, SLALOM). Run on the AoU Workbench, on a Hail
-# (Dataproc) cluster. AOU_STUDY picks the study:
-#   bbj     (default) BBJ, 245 autosomal regions, AoU EAS (12,374), SuSiE modes kanai and erv_false
-#   panukb  Pan-UKB EUR platelet count, 843 PGC3-rule loci, AoU EUR (267,101, the manuscript's AoU-267k panel),
-#           SuSiE with the manuscript's settings (mode manuscript)
+# (Dataproc) cluster. AOU_STUDY=panukb (the only study): Pan-UKB EUR platelet count, PGC3-rule loci, AoU EUR
+# (267,101, the manuscript's AoU-267k panel), SuSiE with the manuscript's settings (mode manuscript).
 #
-# Usage:  [AOU_STUDY=panukb] bash run_bbj_aou.sh [all | check | pilot | build | fit | checks | export]
+# Usage:  bash run_bbj_aou.sh [all | check | pilot | build | fit | checks | export]
 #   check   tools, inputs, disk, S3, the workspace bucket
 #   pilot   Stage A (one Hail pass over every target), then the LD at 3 pilot regions, accepted only if PSD and its
 #           rows correlate with the Pan-UKB panel of the same ancestry (built here from public S3) at median >= 0.8
@@ -21,12 +19,9 @@
 #   export  the fit tables (PIPs, CSs) and the check summaries into one tarball in the bucket. No LD, genotypes or
 #           sample IDs leave the Workbench; the PIP tables carry only the study's own public z and the fitted PIPs.
 # Every stage resumes: rerun the same command after an interruption. Detached:
-#   setsid nohup bash run_bbj_aou.sh all &> ~/work/bbj_aou.log &
 #   AOU_STUDY=panukb setsid nohup bash run_bbj_aou.sh all &> ~/work/panukb_aou.log &
 #
-# Inputs (one tarball per study, uploaded to the bucket from the laptop, all public data or derived from it):
-#   bbj:    $WORKSPACE_BUCKET/bbj/bbj_inputs.tar.gz  ->  finemap/BBJ.*.Kanai2021.SuSiE.tsv.gz, inputs/master_bbj.tsv.gz,
-#                                                inputs/loci_bbj.txt, inputs/hg38_targets/ (with all_targets.tsv)
+# Inputs (uploaded to the bucket from the laptop, all public data or derived from it):
 #   panukb: $WORKSPACE_BUCKET/panukb/panukb_inputs.tar.gz  ->  finemap/PANUKB.Plt.Kanai2021.SuSiE.tsv.gz (Pan-UKB EUR
 #                                                GWAS on the loci), inputs/master_panukb.tsv.gz, inputs/loci_panukb.txt,
 #                                                inputs/hg38_targets/ (with all_targets.tsv)
@@ -41,15 +36,12 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO=$(cd "$HERE/.." && pwd)
 : "${WORKSPACE_BUCKET:?WORKSPACE_BUCKET is not set (the Workbench sets it)}"
 : "${GOOGLE_PROJECT:?GOOGLE_PROJECT is not set (the Workbench sets it)}"
-AOU_STUDY=${AOU_STUDY:-bbj}
+AOU_STUDY=${AOU_STUDY:-panukb}
 case $AOU_STUDY in
-  bbj)    export COHORT=BBJ; ANC=eas; EXPECTED_N=12374; N_REGIONS=245; N_TABLES=7; MODES=${MODES:-kanai,erv_false}
-          # three regions; the first two overlap (one shares variants with the other), so the pilot tests shared targets
-          PILOT=chr10_103959834_106959834_IS,chr10_104218428_107218428_Plt,chr19_39942597_42942597_COPD ;;
   panukb) export COHORT=PANUKB; ANC=eur; EXPECTED_N=267101; N_REGIONS=843; N_TABLES=1; MODES=${MODES:-manuscript}
           PILOT=chr10_101080163_101589089_Plt,chr12_22060024_22660292_Plt,chr16_1653840_2275673_Plt
           MIN_FREE_GB=${MIN_FREE_GB:-250} ;;
-  *) echo "AOU_STUDY must be bbj or panukb" >&2; exit 2 ;;
+  *) echo "AOU_STUDY must be panukb" >&2; exit 2 ;;
 esac
 POP=$(tr a-z A-Z <<< "$ANC")
 SRC=${ANC}_aou

@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Pan-UKB in-sample benchmark: turn the in-sample SuSiE fits (Pan-UKB EUR GWAS + Pan-UKB EUR LD, bbj_fit.py with
-COHORT=PANUKB, source eur_panukb) into the benchmark tables score_bbj.py reads (--cohort PANUKB).
+"""Pan-UKB platelet example: write the in-sample fit (eur_panukb = Pan-UKB EUR z + Pan-UKB EUR LD) as the benchmark
+tables score_bbj.py reads (--cohort PANUKB).
 
-  PANUKB.{trait}.Kanai2021.SuSiE.tsv.gz    benchmark: in-sample fit, mode --bench-mode (default kanai, i.e. the
-                                           residual variance estimated, the setting meant for in-sample LD)
-  PANUKB.{trait}.Kanai2021.FINEMAP.tsv.gz  noise floor: the same in-sample fit in --floor-mode (default erv_false):
-                                           same z and LD, only the residual-variance setting differs. score_bbj.py
-                                           reports it as "finemap_insample".
-Usage: python panukb_bench.py FIT_DIR OUT_DIR [--trait Plt]
+Output (OUT_DIR):
+  PANUKB.{trait}.Kanai2021.SuSiE.tsv.gz    benchmark: in-sample fit, mode --bench-mode (default manuscript, the
+                                           manuscript's SuSiE-RSS settings)
+  PANUKB.{trait}.Kanai2021.FINEMAP.tsv.gz  the score_bbj.py "noise floor" slot: the same in-sample fit in --floor-mode
+                                           (default manuscript, so identical to the benchmark)
+Columns as the scorer expects: chromosome, position, allele1, allele2, region, pip, cs_id (-1 outside a 95% CS).
+
+Usage: python panukb_bench.py FIT_DIR OUT_DIR [--trait Plt] [--bench-mode manuscript] [--floor-mode manuscript]
 """
 import argparse
 import glob
@@ -33,8 +35,8 @@ def main():
     ap.add_argument("fit_dir")
     ap.add_argument("out_dir")
     ap.add_argument("--trait", default="Plt")
-    ap.add_argument("--bench-mode", default="kanai")
-    ap.add_argument("--floor-mode", default="erv_false")
+    ap.add_argument("--bench-mode", default="manuscript")
+    ap.add_argument("--floor-mode", default="manuscript")
     a = ap.parse_args()
     os.makedirs(a.out_dir, exist_ok=True)
     for mode, tag in ((a.bench_mode, "SuSiE"), (a.floor_mode, "FINEMAP")):

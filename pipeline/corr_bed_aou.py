@@ -8,7 +8,7 @@ and run ld_corr.corr in a pool of worker processes, writing the same extract fil
 Then align_ld_aou.py, as Stage D.
 
 Run it in finemap_env (numpy 2.4.x), not the Hail cluster's python: its numpy 2.0.2 corrupts the heap in
-corr() with several BLAS threads at about 22k variants (results/bbj_eas_aou/REPORT.md).
+corr() with several BLAS threads at about 22k variants (the AoU EAS build report).
 
 Acceptance: --compare DIR (a build_ld_aou.py --out tree, e.g. the serial build) compares every locus built
 in both: identical snps tables, R to max |delta| <= 1e-6. It also checks, per locus, that the decoded
