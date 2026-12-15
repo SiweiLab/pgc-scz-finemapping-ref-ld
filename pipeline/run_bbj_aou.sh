@@ -55,9 +55,10 @@ POP=$(tr a-z A-Z <<< "$ANC")
 SRC=${ANC}_aou
 COH=$(tr A-Z a-z <<< "$COHORT")
 export BBJ_ROOT=${BBJ_ROOT:-$HOME/work/$AOU_STUDY}
-export LD_ROOT=${LD_ROOT:-$BBJ_ROOT/ld} BBJ_DIR=$BBJ_ROOT/finemap BBJ_INPUTS=$BBJ_ROOT/inputs BBJ_OUT=${BBJ_OUT:-$BBJ_ROOT/fit}
+export LD_ROOT=${LD_ROOT:-$BBJ_ROOT/ld} BBJ_DIR=${BBJ_DIR:-$BBJ_ROOT/finemap} BBJ_INPUTS=${BBJ_INPUTS:-$BBJ_ROOT/inputs} BBJ_OUT=${BBJ_OUT:-$BBJ_ROOT/fit}
 # BBJ_OUT and KEEP_FILE (bbj_fit.py) give a variant-QC refit its own tree, e.g. BBJ_OUT=$BBJ_ROOT/fit_qc;
-# LD_ROOT points the fit at another LD tree (e.g. PC-adjusted LD from corr_bed_aou.py --pcs)
+# LD_ROOT points the fit at another LD tree (e.g. PC-adjusted LD from corr_bed_aou.py --pcs);
+# BBJ_DIR, BBJ_INPUTS and LOCI at re-defined loci (e.g. the variant-QC re-clump: finemap_qc2, inputs_qc2, ld_qc2)
 ENVDIR=${FINEMAP_ENV:-$HOME/envs/finemap_env}
 PY=${PY:-$([ -x "$ENVDIR/bin/python" ] && echo "$ENVDIR/bin/python" || echo python3)}
 export RSCRIPT=${RSCRIPT:-$(dirname "$PY")/Rscript}
@@ -68,7 +69,7 @@ AOU_OUT=$BBJ_ROOT/aou_build
 BUCKET=$WORKSPACE_BUCKET/$AOU_STUDY
 CKPT=$BUCKET/${ANC}_targets.mt
 TARGETS=$BBJ_INPUTS/hg38_targets
-LOCI=$BBJ_INPUTS/loci_auto.txt
+LOCI=${LOCI:-$BBJ_INPUTS/loci_auto.txt}
 MASTER=$BBJ_INPUTS/master_$COH.tsv.gz
 export OMP_NUM_THREADS=${OMP_NUM_THREADS:-4} OPENBLAS_NUM_THREADS=${OPENBLAS_NUM_THREADS:-4}
 mkdir -p "$BBJ_ROOT/logs"

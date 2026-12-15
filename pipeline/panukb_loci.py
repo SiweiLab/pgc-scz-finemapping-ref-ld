@@ -18,7 +18,7 @@ Steps (one call each):
   loci    clumps -> OUT/loci.tsv (one row per locus), OUT/PANUKB.{trait}.Kanai2021.SuSiE.tsv.gz (beta_marginal,
           se_marginal; pip 0 and cs_id -1 as placeholders: the benchmark is the in-sample fit, not a release)
 Usage:
-  python panukb_loci.py prep  SUMSTATS OUT --bfile-prefix DIR/1000G.EUR.QC. --n 407992
+  python panukb_loci.py prep  SUMSTATS OUT --bfile-prefix DIR/1000G.EUR.QC. --n 407992 [--keep VKEYS]
   python panukb_loci.py clump OUT --bfile-prefix DIR/1000G.EUR.QC. --plink2 plink2
   python panukb_loci.py loci  OUT --trait Plt
 """
@@ -44,6 +44,12 @@ def prep(a):
     d = d[~((d.chr == "6") & d.pos.between(*MHC))]
     print(f"{n0:,} rows -> {len(d):,} kept (autosomal, high confidence, MAC >= {a.min_mac:g}, outside the MHC)",
           file=sys.stderr)
+    if a.keep:
+        # variant QC (e.g. qc_keep_v2_vkeys.txt): only listed variants can be an index, a clump member or a locus row
+        keep = set(pd.read_csv(a.keep, header=None, dtype=str)[0])
+        lo, hi = np.minimum(d.ref, d.alt), np.maximum(d.ref, d.alt)
+        d = d[(d.chr + ":" + d.pos.astype(str) + ":" + lo + ":" + hi).isin(keep)]
+        print(f"--keep {a.keep}: {len(keep):,} listed, {len(d):,} variants left", file=sys.stderr)
     os.makedirs(os.path.join(a.out, "clump"), exist_ok=True)
     d[["chr", "pos", "ref", "alt", "beta_EUR", "se_EUR", "neglog10_pval_EUR"]].to_pickle(
         os.path.join(a.out, "variants.pkl"))
@@ -140,6 +146,7 @@ def main():
     p.add_argument("--bfile-prefix", required=True)
     p.add_argument("--n", type=float, required=True)
     p.add_argument("--min-mac", type=float, default=100)
+    p.add_argument("--keep", help="file of vkeys (chr:pos:A:B, alleles sorted), one per line: keep only these")
     p = sp.add_parser("clump")
     p.add_argument("out")
     p.add_argument("--bfile-prefix", required=True)
