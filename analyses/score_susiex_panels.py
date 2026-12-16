@@ -91,7 +91,7 @@ def auprc(tp, n, npos):
     ok = n > 0
     r = np.concatenate([[0.0], tp[ok] / npos])
     pr = np.concatenate([[1.0], tp[ok] / n[ok]])
-    o = np.lexsort((pr, r))
+    o = np.lexsort((-pr, r))  # tied recall: highest precision first, so the curve keeps its best point
     r, pr = r[o], pr[o]
     return float(np.sum(np.diff(r) * (pr[1:] + pr[:-1]) / 2))
 

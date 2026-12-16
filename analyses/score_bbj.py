@@ -10,8 +10,8 @@ Definitions are those of score_susiex_panels.py (Supplementary Fig. 12), with th
   confident      single-CS benchmark regions with max PIP >= 0.1; recovered = exactly one CS whose top variant is the
                  benchmark's top variant
   fp50 / fp90    in-CS calls at PIP > 0.5 / 0.9 with benchmark PIP <= 0.1 ("unsupported")
-  noise floor    the FINEMAP-named table from panukb_bench.py (--floor-mode; the same in-sample fit when both modes
-                 are manuscript, so it reproduces the benchmark), scored the same way
+  noise floor    the FINEMAP-named table from panukb_bench.py (--floor-mode), scored the same way; skipped when it is
+                 the benchmark itself (both modes manuscript), where it would score 1 by construction
 Panel differences: region bootstrap (2,000) for AUPRC, exact McNemar test for recovery.
 s: AUROC for a discordant region (an unsupported call, or a confident region not recovered), and Spearman with the
 max |PIP - benchmark PIP| over the region.
@@ -98,7 +98,7 @@ def auprc(tp, n, npos):
     ok = n > 0
     r = np.concatenate([[0.0], tp[ok] / npos])
     pr = np.concatenate([[1.0], tp[ok] / n[ok]])
-    o = np.lexsort((pr, r))
+    o = np.lexsort((-pr, r))  # tied recall: highest precision first, so the curve keeps its best point
     r, pr = r[o], pr[o]
     return float(np.sum(np.diff(r) * (pr[1:] + pr[:-1]) / 2))
 
@@ -136,7 +136,13 @@ def main():
 
     bench = load_bbj(a.bbj, "SuSiE")
     fm = load_bbj(a.bbj, "FINEMAP")[["locus", "vkey", "pip", "cs_id"]]
-    runs = {"finemap_insample": fm}
+    same = bench[["locus", "vkey", "pip", "cs_id"]].merge(fm, on=["locus", "vkey"], how="outer", suffixes=("", "_f"))
+    if len(same) == len(bench) and np.allclose(same.pip, same.pip_f, atol=1e-9, equal_nan=True) \
+            and same.cs_id.fillna(-1).eq(same.cs_id_f.fillna(-1)).all():
+        print("noise floor = the benchmark itself (same fit): not scored")
+        runs = {}
+    else:
+        runs = {"finemap_insample": fm}
     for s in SOURCES:
         r = load_fit(a.fit, s, a.mode)
         if r is not None:

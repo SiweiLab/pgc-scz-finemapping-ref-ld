@@ -1,5 +1,4 @@
 run,trait,regions,positives,auprc_allpos,recovered,n_confident,fp50
-finemap_insample,Plt,623,5310,0.4926,272,272,0
 eur_gnomad,Plt,623,5310,0.2367,172,272,495
 eur_gctb,Plt,623,5310,0.4278,218,272,80
 eur_aou,Plt,623,5310,0.3669,223,272,193

@@ -1,7 +1,4 @@
 a,b,d_auprc,d_lo,d_hi,rec_a_only,rec_b_only,mcnemar_p
-finemap_insample,eur_gnomad,0.1439,0.122,0.1654,132,0,0.0
-finemap_insample,eur_gctb,0.0378,0.0237,0.0521,81,0,0.0
-finemap_insample,eur_aou,0.049,0.0346,0.0637,63,0,0.0
 eur_gnomad,eur_gctb,-0.1061,-0.1247,-0.0876,26,77,0.0
 eur_gnomad,eur_aou,-0.0949,-0.1155,-0.0743,17,86,0.0
 eur_gctb,eur_aou,0.0112,-0.0042,0.0266,31,49,0.0567

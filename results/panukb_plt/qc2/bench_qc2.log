@@ -1,21 +1,17 @@
+noise floor = the benchmark itself (same fit): not scored
 regions 830, confident 429, positives 6660
-             run  regions  positives  positives_seen  variant_coverage  auprc_allpos  auprc  auprc_lo  auprc_hi  recovered  n_confident  fp50  fp90  fp50_regions
-finemap_insample      830       6660            6660             1.000         0.466  0.466     0.447     0.485        429          429     0     0             0
-      eur_gnomad      830       6660            4069             0.561         0.241  0.394     0.220     0.262        298          429   517   399           179
-        eur_gctb      830       6660            5053             0.705         0.413  0.545     0.395     0.433        356          429    82    46            51
-         eur_aou      830       6660            6246             0.944         0.357  0.381     0.335     0.381        369          429   215   181            89
-        eur_wgsz      830       6660            6660             1.000         0.126  0.126     0.112     0.141         97          429   363   262           139
-               a          b  d_auprc   d_lo   d_hi  rec_a_only  rec_b_only  mcnemar_p
-finemap_insample eur_gnomad    0.225  0.200  0.251         131           0      0.000
-finemap_insample   eur_gctb    0.053  0.036  0.069          73           0      0.000
-finemap_insample    eur_aou    0.109  0.086  0.131          60           0      0.000
-finemap_insample   eur_wgsz    0.340  0.319  0.361         332           0      0.000
-      eur_gnomad   eur_gctb   -0.173 -0.196 -0.149          22          80      0.000
-      eur_gnomad    eur_aou   -0.117 -0.139 -0.096          17          88      0.000
-      eur_gnomad   eur_wgsz    0.115  0.094  0.137         222          21      0.000
-        eur_gctb    eur_aou    0.056  0.035  0.076          35          48      0.187
-        eur_gctb   eur_wgsz    0.288  0.267  0.308         271          12      0.000
-         eur_aou   eur_wgsz    0.232  0.209  0.256         282          10      0.000
+       run  regions  positives  positives_seen  variant_coverage  auprc_allpos  auprc  auprc_lo  auprc_hi  recovered  n_confident  fp50  fp90  fp50_regions
+eur_gnomad      830       6660            4069             0.561         0.241  0.394     0.220     0.262        298          429   517   399           179
+  eur_gctb      830       6660            5053             0.705         0.413  0.545     0.395     0.433        356          429    82    46            51
+   eur_aou      830       6660            6246             0.944         0.357  0.381     0.335     0.381        369          429   215   181            89
+  eur_wgsz      830       6660            6660             1.000         0.126  0.126     0.112     0.141         97          429   363   262           139
+         a        b  d_auprc   d_lo   d_hi  rec_a_only  rec_b_only  mcnemar_p
+eur_gnomad eur_gctb   -0.173 -0.196 -0.149          22          80      0.000
+eur_gnomad  eur_aou   -0.117 -0.139 -0.096          17          88      0.000
+eur_gnomad eur_wgsz    0.115  0.094  0.137         222          21      0.000
+  eur_gctb  eur_aou    0.056  0.035  0.076          35          48      0.187
+  eur_gctb eur_wgsz    0.288  0.267  0.308         271          12      0.000
+   eur_aou eur_wgsz    0.232  0.209  0.256         282          10      0.000
      panel  regions  discordant  median_s  auroc_s  spearman_s_maxdpip  spearman_p
 eur_gnomad      830         270     0.005    0.702               0.259       0.000
   eur_gctb      830         117     0.002    0.523               0.088       0.011

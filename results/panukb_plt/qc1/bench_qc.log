@@ -1,16 +1,13 @@
+noise floor = the benchmark itself (same fit): not scored
 regions 832, confident 434, positives 6853
-             run  regions  positives  positives_seen  variant_coverage  auprc_allpos  auprc  auprc_lo  auprc_hi  recovered  n_confident  fp50  fp90  fp50_regions
-finemap_insample      832       6853            6853             1.000         0.461  0.461     0.442     0.481        434          434     0     0             0
-      eur_gnomad      832       6853            4200             0.564         0.260  0.424     0.239     0.282        297          434   445   340           169
-        eur_gctb      832       6853            5215             0.707         0.412  0.541     0.395     0.429        350          434    82    50            54
-         eur_aou      832       6853            6432             0.944         0.371  0.395     0.349     0.393        368          434   173   140            72
-               a          b  d_auprc   d_lo   d_hi  rec_a_only  rec_b_only  mcnemar_p
-finemap_insample eur_gnomad    0.201  0.174  0.227         137           0      0.000
-finemap_insample   eur_gctb    0.049  0.033  0.065          84           0      0.000
-finemap_insample    eur_aou    0.090  0.069  0.110          66           0      0.000
-      eur_gnomad   eur_gctb   -0.152 -0.174 -0.129          27          80      0.000
-      eur_gnomad    eur_aou   -0.111 -0.132 -0.089          17          88      0.000
-        eur_gctb    eur_aou    0.041  0.022  0.061          33          51      0.063
+       run  regions  positives  positives_seen  variant_coverage  auprc_allpos  auprc  auprc_lo  auprc_hi  recovered  n_confident  fp50  fp90  fp50_regions
+eur_gnomad      832       6853            4200             0.564         0.260  0.424     0.239     0.282        297          434   445   340           169
+  eur_gctb      832       6853            5215             0.707         0.412  0.541     0.395     0.429        350          434    82    50            54
+   eur_aou      832       6853            6432             0.944         0.371  0.395     0.349     0.393        368          434   173   140            72
+         a        b  d_auprc   d_lo   d_hi  rec_a_only  rec_b_only  mcnemar_p
+eur_gnomad eur_gctb   -0.152 -0.174 -0.129          27          80      0.000
+eur_gnomad  eur_aou   -0.111 -0.132 -0.089          17          88      0.000
+  eur_gctb  eur_aou    0.041  0.022  0.061          33          51      0.063
      panel  regions  discordant  median_s  auroc_s  spearman_s_maxdpip  spearman_p
 eur_gnomad      832         275     0.004    0.654               0.249       0.000
   eur_gctb      832         131     0.002    0.528               0.088       0.012
