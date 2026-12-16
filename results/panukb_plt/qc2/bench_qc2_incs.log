@@ -1,10 +1,10 @@
 noise floor = the benchmark itself (same fit): not scored
 regions 830, confident 353, positives 3216
-       run  regions  positives  positives_seen  variant_coverage  auprc_allpos  auprc  auprc_lo  auprc_hi  recovered  n_confident  fp50  fp90  fp50_regions
-eur_gnomad      830       3216            2941             0.561         0.425  0.465     0.387     0.464        265          353   598   453           229
-  eur_gctb      830       3216            3102             0.705         0.763  0.791     0.734     0.793        305          353   138    75            95
-   eur_aou      830       3216            3139             0.944         0.694  0.711     0.653     0.735        314          353   247   197           113
-  eur_wgsz      830       3216            3216             1.000         0.243  0.243     0.219     0.272         90          353   387   276           156
+       run  regions  positives  positives_seen  variant_coverage  auprc_allpos  auprc  auprc_lo  auprc_hi  recovered  n_confident  fp50  fp90  fp50_regions  converged  unconverged_dropped
+eur_gnomad      830       3216            2941             0.561         0.425  0.465     0.387     0.464        265          353   598   453           229        795                False
+  eur_gctb      830       3216            3102             0.705         0.763  0.791     0.734     0.793        305          353   138    75            95        830                False
+   eur_aou      830       3216            3139             0.944         0.694  0.711     0.653     0.735        314          353   247   197           113        808                False
+  eur_wgsz      830       3216            3216             1.000         0.243  0.243     0.219     0.272         90          353   387   276           156        800                False
          a        b  d_auprc   d_lo   d_hi  rec_a_only  rec_b_only  mcnemar_p
 eur_gnomad eur_gctb   -0.338 -0.378 -0.297          17          57      0.000
 eur_gnomad  eur_aou   -0.269 -0.309 -0.230          13          62      0.000

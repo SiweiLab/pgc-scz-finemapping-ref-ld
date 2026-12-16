@@ -1,0 +1,4 @@
+run,regions,positives,positives_seen,variant_coverage,auprc_allpos,auprc,auprc_lo,auprc_hi,recovered,n_confident,fp50,fp90,fp50_regions,converged,unconverged_dropped
+eur_gnomad,832,6853,4200,0.564,0.2598,0.424,0.2394,0.282,297,434,445,340,169,805,False
+eur_gctb,832,6853,5215,0.707,0.412,0.5415,0.3945,0.4294,350,434,82,50,54,832,False
+eur_aou,832,6853,6432,0.944,0.3703,0.3945,0.3494,0.3927,368,434,177,146,72,827,False

@@ -17,7 +17,7 @@ s: AUROC for a discordant region (an unsupported call, or a confident region not
 max |PIP - benchmark PIP| over the region.
 
   python score_bbj.py --fit FIT_DIR --bbj BENCH_DIR [--sources eur_gnomad,eur_gctb,eur_aou] [--mode manuscript] --out OUT
-                      [--loci-subset LOCI_TXT]
+                      [--loci-subset LOCI_TXT] [--drop-unconverged]
 Writes OUT/pr_curve_{mode}.csv (recall over every positive, precision, per PIP threshold), OUT/summary_{mode}.csv, OUT/per_trait_{mode}.csv, OUT/unsupported_{mode}.csv, OUT/s_{mode}.csv.
 """
 import argparse
@@ -60,13 +60,25 @@ def load_bbj(bbj_dir, method):
     return d.drop_duplicates(["locus", "vkey"], keep=False)
 
 
-def load_fit(fit_dir, source, mode):
+def converged(f):
+    """converged flag from the .fit.txt next to a fit table (True when there is none)."""
+    t = f[:-len(".tsv.gz")] + ".fit.txt"
+    return not os.path.exists(t) or "converged=FALSE" not in open(t).read()
+
+
+def load_fit(fit_dir, source, mode, drop_unconverged=False):
+    """Fit tables with a per-locus `converged` column. drop_unconverged: an unconverged locus keeps its variants
+    (coverage unchanged) but makes no calls (PIP 0, no CS), as if the analyst discarded that fit."""
     fs = glob.glob(os.path.join(fit_dir, source, mode, "*.tsv.gz"))
     if not fs:
         return None
     out = [pd.read_csv(f, sep="\t", usecols=["vkey", "pip", "cs"]).assign(
-        locus=os.path.basename(f)[:-len(".tsv.gz")]) for f in fs]
-    return pd.concat(out).rename(columns={"cs": "cs_id"})
+        locus=os.path.basename(f)[:-len(".tsv.gz")], converged=converged(f)) for f in fs]
+    d = pd.concat(out).rename(columns={"cs": "cs_id"})
+    if drop_unconverged:
+        d.loc[~d.converged, "pip"] = 0.0
+        d.loc[~d.converged, "cs_id"] = -1
+    return d
 
 
 def run_table(run, bench, loci):
@@ -126,6 +138,8 @@ def main():
     ap.add_argument("--cohort", default="PANUKB", help="file prefix of the benchmark tables (panukb_bench.py)")
     ap.add_argument("--sources", help="comma-separated LD sources (default: eur_gnomad,eur_gctb,eur_aou)")
     ap.add_argument("--out", default=os.path.join(HERE, "..", "results", "panukb_plt", "manuscript", "bench_ms"))
+    ap.add_argument("--drop-unconverged", action="store_true",
+                    help="loci a panel did not converge on make no calls for that panel (all loci still scored)")
     ap.add_argument("--loci-subset", help="file of locus names, one per line: score only these (a sensitivity "
                                           "analysis, e.g. loci genome-wide significant in a second GWAS)")
     a = ap.parse_args()
@@ -144,7 +158,7 @@ def main():
     else:
         runs = {"finemap_insample": fm}
     for s in SOURCES:
-        r = load_fit(a.fit, s, a.mode)
+        r = load_fit(a.fit, s, a.mode, a.drop_unconverged)
         if r is not None:
             runs[s] = r
     # regions: a benchmark CS, autosomal, fitted by every reference panel present
@@ -184,12 +198,15 @@ def main():
         fp = u[u.incs & (u.pip > 0.5) & (u.pb <= 0.1)]
         unsup.append(fp.assign(run=name))
         cov = u.pip.notna()
+        conv = run[run.locus.isin(loci)].drop_duplicates("locus").converged if "converged" in run else None
         rows.append(dict(run=name, regions=len(loci), positives=int(bpos.sum()), positives_seen=int(spos.sum()),
                          variant_coverage=round(cov.mean(), 3), auprc_allpos=auprc(tp.sum(0), n.sum(0), bpos.sum()),
                          auprc=auprc(tp.sum(0), n.sum(0), spos.sum()),
                          auprc_lo=np.percentile(boot[name], 2.5), auprc_hi=np.percentile(boot[name], 97.5),
                          recovered=int(rec[name].sum()), n_confident=len(conf), fp50=len(fp),
-                         fp90=int((fp.pip > 0.9).sum()), fp50_regions=fp.locus.nunique()))
+                         fp90=int((fp.pip > 0.9).sum()), fp50_regions=fp.locus.nunique(),
+                         converged=int(conv.sum()) if conv is not None else len(loci),
+                         unconverged_dropped=bool(a.drop_unconverged and conv is not None)))
         for t in sorted(trait.unique()):
             k = (trait == t).to_numpy()
             ct = [l for l in conf if trait[l] == t]

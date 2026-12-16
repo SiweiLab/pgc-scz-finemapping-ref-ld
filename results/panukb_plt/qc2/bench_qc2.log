@@ -1,10 +1,10 @@
 noise floor = the benchmark itself (same fit): not scored
 regions 830, confident 429, positives 6660
-       run  regions  positives  positives_seen  variant_coverage  auprc_allpos  auprc  auprc_lo  auprc_hi  recovered  n_confident  fp50  fp90  fp50_regions
-eur_gnomad      830       6660            4069             0.561         0.241  0.394     0.220     0.262        298          429   517   399           179
-  eur_gctb      830       6660            5053             0.705         0.413  0.545     0.395     0.433        356          429    82    46            51
-   eur_aou      830       6660            6246             0.944         0.357  0.381     0.335     0.381        369          429   215   181            89
-  eur_wgsz      830       6660            6660             1.000         0.126  0.126     0.112     0.141         97          429   363   262           139
+       run  regions  positives  positives_seen  variant_coverage  auprc_allpos  auprc  auprc_lo  auprc_hi  recovered  n_confident  fp50  fp90  fp50_regions  converged  unconverged_dropped
+eur_gnomad      830       6660            4069             0.561         0.241  0.394     0.220     0.262        298          429   517   399           179        795                False
+  eur_gctb      830       6660            5053             0.705         0.413  0.545     0.395     0.433        356          429    82    46            51        830                False
+   eur_aou      830       6660            6246             0.944         0.357  0.381     0.335     0.381        369          429   215   181            89        808                False
+  eur_wgsz      830       6660            6660             1.000         0.126  0.126     0.112     0.141         97          429   363   262           139        800                False
          a        b  d_auprc   d_lo   d_hi  rec_a_only  rec_b_only  mcnemar_p
 eur_gnomad eur_gctb   -0.173 -0.196 -0.149          22          80      0.000
 eur_gnomad  eur_aou   -0.117 -0.139 -0.096          17          88      0.000

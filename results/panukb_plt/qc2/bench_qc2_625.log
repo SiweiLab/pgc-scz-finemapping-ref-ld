@@ -1,11 +1,11 @@
 noise floor = the benchmark itself (same fit): not scored
 --loci-subset: 623 of 830 regions kept (2 listed loci not scored)
 regions 623, confident 272, positives 5310
-       run  regions  positives  positives_seen  variant_coverage  auprc_allpos  auprc  auprc_lo  auprc_hi  recovered  n_confident  fp50  fp90  fp50_regions
-eur_gnomad      623       5310            3360             0.559         0.237  0.374     0.214     0.261        172          272   495   383           168
-  eur_gctb      623       5310            4095             0.704         0.428  0.555     0.406     0.449        218          272    80    44            49
-   eur_aou      623       5310            4981             0.943         0.367  0.391     0.341     0.394        223          272   193   161            84
-  eur_wgsz      623       5310            5310             1.000         0.138  0.138     0.122     0.154         77          272   357   259           135
+       run  regions  positives  positives_seen  variant_coverage  auprc_allpos  auprc  auprc_lo  auprc_hi  recovered  n_confident  fp50  fp90  fp50_regions  converged  unconverged_dropped
+eur_gnomad      623       5310            3360             0.559         0.237  0.374     0.214     0.261        172          272   495   383           168        589                False
+  eur_gctb      623       5310            4095             0.704         0.428  0.555     0.406     0.449        218          272    80    44            49        623                False
+   eur_aou      623       5310            4981             0.943         0.367  0.391     0.341     0.394        223          272   193   161            84        604                False
+  eur_wgsz      623       5310            5310             1.000         0.138  0.138     0.122     0.154         77          272   357   259           135        593                False
          a        b  d_auprc   d_lo   d_hi  rec_a_only  rec_b_only  mcnemar_p
 eur_gnomad eur_gctb   -0.191 -0.215 -0.165          13          59      0.000
 eur_gnomad  eur_aou   -0.130 -0.155 -0.107          13          64      0.000

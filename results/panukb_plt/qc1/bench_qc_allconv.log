@@ -1,10 +1,10 @@
 noise floor = the benchmark itself (same fit): not scored
 --loci-subset: 795 of 832 regions kept (11 listed loci not scored)
 regions 795, confident 429, positives 6438
-       run  regions  positives  positives_seen  variant_coverage  auprc_allpos  auprc  auprc_lo  auprc_hi  recovered  n_confident  fp50  fp90  fp50_regions
-eur_gnomad      795       6438            3913             0.567         0.304  0.501     0.285     0.324        297          429   250   170           133
-  eur_gctb      795       6438            4860             0.709         0.410  0.544     0.393     0.429        348          429    61    39            43
-   eur_aou      795       6438            6035             0.944         0.399  0.426     0.381     0.419        366          429    75    63            48
+       run  regions  positives  positives_seen  variant_coverage  auprc_allpos  auprc  auprc_lo  auprc_hi  recovered  n_confident  fp50  fp90  fp50_regions  converged  unconverged_dropped
+eur_gnomad      795       6438            3913             0.567         0.304  0.501     0.285     0.324        297          429   250   170           133        795                False
+  eur_gctb      795       6438            4860             0.709         0.410  0.544     0.393     0.429        348          429    61    39            43        795                False
+   eur_aou      795       6438            6035             0.944         0.399  0.426     0.381     0.419        366          429    75    63            48        795                False
          a        b  d_auprc   d_lo   d_hi  rec_a_only  rec_b_only  mcnemar_p
 eur_gnomad eur_gctb   -0.106 -0.125 -0.088          26          77      0.000
 eur_gnomad  eur_aou   -0.095 -0.115 -0.074          17          86      0.000

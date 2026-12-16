@@ -5,7 +5,8 @@
          threshold; recall over EVERY benchmark positive (variants a panel lacks count as missed); AUPRC in the legend; legend and bars sorted by AUPRC
   right  exact recovery: single-credible-set benchmark loci where the run has exactly one CS whose top variant is the
          benchmark's top variant
-Reads RES/pr_curve_{mode}.csv and RES/summary_{mode}.csv (analyses/score_bbj.py). Renders in seconds.
+The legend shows converged loci per panel when the summary has them (score_bbj.py; with --drop-unconverged the
+unconverged loci make no calls). Reads RES/pr_curve_{mode}.csv and RES/summary_{mode}.csv (analyses/score_bbj.py). Renders in seconds.
   python3 plot_panukb_pr_recovery.py --res ../results/panukb_plt/manuscript/bench_ms_incs --out output/panukb_unqc_pr.png
 """
 import argparse
@@ -44,7 +45,8 @@ def main():
     for p in panels:
         name, col = PANELS.get(p, (p, MUTED))
         c = C[(C.run == p) & C.precision.notna()].sort_values("threshold", ascending=False)
-        L.plot(c.recall, c.precision, color=col, lw=2, label=f"{name}  {S.auprc_allpos[p]:.2f}")
+        conv = f"  ({int(S.converged[p])}/{int(S.regions[p])} conv.)" if "converged" in S else ""
+        L.plot(c.recall, c.precision, color=col, lw=2, label=f"{name}  {S.auprc_allpos[p]:.2f}{conv}")
     L.set_xlim(0, 1); L.set_ylim(0, 1.02)
     L.set_xlabel("Recall (all benchmark positives)", color=INK); L.set_ylabel("Precision", color=INK)
     L.set_title("Precision–recall vs in-sample benchmark", color=INK, fontsize=11)

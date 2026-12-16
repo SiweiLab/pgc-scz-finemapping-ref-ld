@@ -39,6 +39,7 @@ INPUTS = os.environ.get("BBJ_INPUTS", H("~/work/panukb_plt/inputs"))
 OUT = os.environ.get("BBJ_OUT", H("~/work/panukb_plt/fit"))
 RSCRIPT = os.environ.get("RSCRIPT", "Rscript")
 # Z_INPUT=wgs (PANUKB): z from the UK Biobank WGS GWAS (WGS_Z table), beta = z * Pan-UKB se; set N_GWAS to its N.
+Z_INPUT = os.environ.get("Z_INPUT", "panukb")  # anything but "wgs" uses the Pan-UKB z
 WGS_Z = os.environ.get("WGS_Z")
 KEEP_FILE = os.environ.get("KEEP_FILE")           # optional: one vkey per line; all other variants are dropped
 COHORT = os.environ.get("COHORT", "PANUKB")

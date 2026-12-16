@@ -1,9 +1,9 @@
 noise floor = the benchmark itself (same fit): not scored
 regions 832, confident 434, positives 6853
-       run  regions  positives  positives_seen  variant_coverage  auprc_allpos  auprc  auprc_lo  auprc_hi  recovered  n_confident  fp50  fp90  fp50_regions
-eur_gnomad      832       6853            4200             0.564         0.260  0.424     0.239     0.282        297          434   445   340           169
-  eur_gctb      832       6853            5215             0.707         0.412  0.541     0.395     0.429        350          434    82    50            54
-   eur_aou      832       6853            6432             0.944         0.371  0.395     0.349     0.393        368          434   173   140            72
+       run  regions  positives  positives_seen  variant_coverage  auprc_allpos  auprc  auprc_lo  auprc_hi  recovered  n_confident  fp50  fp90  fp50_regions  converged  unconverged_dropped
+eur_gnomad      832       6853            4200             0.564         0.260  0.424     0.239     0.282        297          434   445   340           169        805                False
+  eur_gctb      832       6853            5215             0.707         0.412  0.541     0.395     0.429        350          434    82    50            54        832                False
+   eur_aou      832       6853            6432             0.944         0.371  0.395     0.349     0.393        368          434   173   140            72        817                False
          a        b  d_auprc   d_lo   d_hi  rec_a_only  rec_b_only  mcnemar_p
 eur_gnomad eur_gctb   -0.152 -0.174 -0.129          27          80      0.000
 eur_gnomad  eur_aou   -0.111 -0.132 -0.089          17          88      0.000

@@ -1,5 +1,5 @@
-run,regions,positives,positives_seen,variant_coverage,auprc_allpos,auprc,auprc_lo,auprc_hi,recovered,n_confident,fp50,fp90,fp50_regions
-eur_gnomad,830,3216,2941,0.561,0.425,0.4648,0.3872,0.4641,265,353,598,453,229
-eur_gctb,830,3216,3102,0.705,0.7629,0.7909,0.7339,0.7931,305,353,138,75,95
-eur_aou,830,3216,3139,0.944,0.694,0.711,0.6534,0.7351,314,353,247,197,113
-eur_wgsz,830,3216,3216,1.0,0.2435,0.2435,0.2186,0.2716,90,353,387,276,156
+run,regions,positives,positives_seen,variant_coverage,auprc_allpos,auprc,auprc_lo,auprc_hi,recovered,n_confident,fp50,fp90,fp50_regions,converged,unconverged_dropped
+eur_gnomad,830,3216,2941,0.561,0.425,0.4648,0.3872,0.4641,265,353,598,453,229,795,False
+eur_gctb,830,3216,3102,0.705,0.7629,0.7909,0.7339,0.7931,305,353,138,75,95,830,False
+eur_aou,830,3216,3139,0.944,0.694,0.711,0.6534,0.7351,314,353,247,197,113,808,False
+eur_wgsz,830,3216,3216,1.0,0.2435,0.2435,0.2186,0.2716,90,353,387,276,156,800,False
