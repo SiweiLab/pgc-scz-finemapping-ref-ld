@@ -11,7 +11,7 @@ rebuilds from the CSVs here. Don't copy numbers into this file.
 | `eur_aou` | All of Us EUR WGS | 267,101 | Workbench; matches the manuscript's AoU-267k |
 | `eur_gctb` | GCTB UKB imputed | 10k | shares UKB imputation with the benchmark; block-diagonal LD (cross-block r = 0) |
 | `eur_gnomad` | gnomAD v2.1.1 NFE genomes | 7,718 | no LD beyond 1 Mb |
-| `eur_wgsz` | UKB WGS z with Pan-UKB LD | – | QC v2 only; tests WGS z as an alternative benchmark (it is not usable) |
+| `eur_wgsz` | UKB WGS z with Pan-UKB LD | – | tests WGS z as an alternative benchmark (it is not usable); before QC in `manuscript/bench_ms_incs_wgsz*` (all WGS-matched variants, Randi `fit_wgsz`), QC v1 in `qc1/bench_qc_incs_wgsz*`, QC v2 in the `qc2/` sets |
 
 ## Analyses
 - **Before QC** (`manuscript/`): all Pan-UKB variants. AoU and gnomAD fall far short of the benchmark. That's partly
@@ -23,7 +23,7 @@ rebuilds from the CSVs here. Don't copy numbers into this file.
 - **Sensitivity, QC v2** (`qc2/`): keeps A/T and C/G SNPs with MAF < 0.4 and re-clumps to 833 loci. AUPRC doesn't go up.
 - **Subsets** (suffixes): `_gws` still genome-wide significant after QC, `_624`/`_625` significant in both Pan-UKB and
   UKB WGS, `_allconv` every panel converged, `_iter500` the 15 unconverged AoU loci refitted with 500 iterations.
-  `_dropunconv` (before QC and QC v1) keeps every locus, but a panel's unconverged fits make no calls, as if the
+  `_dropunconv` (before QC, QC v1 and QC v2) keeps every locus, but a panel's unconverged fits make no calls, as if the
   analyst discarded them. Positives stay the same for every panel; the plot legends show converged loci per panel.
 - **Discordance** (`qc*/discordance/`): which per-locus measures flag discordant loci (s, kriging, SLALOM, fit
   behaviour, data checks), as AUROC with a bootstrap CI.
@@ -54,6 +54,10 @@ Participant-level data, LD and fit trees stay outside git, in `~/work/panukb_plt
 - Inputs: s, kriging and SLALOM summaries come from Randi (`bbj_checks_slurm.sh`) and the Workbench;
   per-locus features from `pipeline/panel_locus_features.py`.
 - Tables: `python3 report_tables.py > report_tables.md`.
+- Figures: `bash figures/make_panukb_plots.sh` writes `figures/output/panukb_{before,after}_qc_{pr,s}.png` (gitignored):
+  precision-recall and exact recovery for all four arms (unconverged fits make no calls; converged/total in the
+  legend), and s by arm and convergence (Mann-Whitney U, converged vs unconverged). After QC = QC v1.
+- Manuscript text draft: `manuscript_text_draft.md`.
 
 ## AoU QC1 checks (ingested 2026-12-16)
 From branch `aou-eur-panukb-qc1-checks` (8824409; prompt `pipeline/prompts/aou_panukb_qc1_checks.md`) via

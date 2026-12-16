@@ -22,7 +22,7 @@ plt.rcParams.update({"font.weight": "bold", "axes.labelweight": "bold", "axes.ti
 INK, MUTED, GRID = "#222222", "#6b6b6b", "#e6e6e6"
 # Okabe-Ito (colour-blind safe), fixed per panel so a panel keeps its colour across figures
 PANELS = {"eur_aou": ("All of Us EUR (WGS)", "#0072B2"), "eur_gnomad": ("gnomAD NFE (WGS)", "#E69F00"),
-          "eur_gctb": ("GCTB-10k (UKB imputed)", "#009E73"), "eur_wgsz": ("WGS z + Pan-UKB LD", "#CC79A7"),
+          "eur_gctb": ("GCTB-10k (UKB imputed)", "#009E73"), "eur_wgsz": ("UKB WGS z + Pan-UKB LD", "#CC79A7"),
           "eur_aou_pc": ("All of Us EUR, PC-adjusted", "#56B4E9")}
 
 
@@ -30,7 +30,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--res", required=True)
     ap.add_argument("--mode", default="manuscript")
-    ap.add_argument("--panels", default="eur_aou,eur_gnomad,eur_gctb")
+    ap.add_argument("--panels", default="eur_aou,eur_gnomad,eur_gctb,eur_wgsz")   # those in the summary are drawn
     ap.add_argument("--title", default="")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
@@ -41,7 +41,7 @@ def main():
     panels = sorted(panels, key=lambda p: -S.auprc_allpos[p])      # legend and bars by AUPRC, highest first
 
     fig, (L, R) = plt.subplots(1, 2, figsize=(10.5, 4.2), dpi=300, gridspec_kw=dict(width_ratios=[1.15, 1]))
-    fig.subplots_adjust(wspace=0.55)
+    fig.subplots_adjust(wspace=0.18)
     for p in panels:
         name, col = PANELS.get(p, (p, MUTED))
         c = C[(C.run == p) & C.precision.notna()].sort_values("threshold", ascending=False)
@@ -56,10 +56,11 @@ def main():
     y = np.arange(len(panels))[::-1]
     n = int(S.n_confident[panels[0]])
     pct = [100 * S.recovered[p] / n for p in panels]
-    R.barh(y, pct, height=0.6, color=[PANELS.get(p, (p, MUTED))[1] for p in panels])
-    for yi, v, p in zip(y, pct, panels):
+    R.barh(y, pct, height=0.45, color=[PANELS.get(p, (p, MUTED))[1] for p in panels])
+    for yi, v, p in zip(y, pct, panels):    # panel name above its bar (keeps the y axis out of the left panel)
+        R.annotate(PANELS.get(p, (p, MUTED))[0], (1.0, yi + 0.26), ha="left", va="bottom", fontsize=8.5, color=INK)
         R.annotate(f"{v:.0f}% ({int(S.recovered[p])})", (v + 1.5, yi), ha="left", va="center", fontsize=9, color=INK)
-    R.set_yticks(y); R.set_yticklabels([PANELS.get(p, (p, MUTED))[0] for p in panels], fontsize=9, color=INK)
+    R.set_yticks([]); R.set_ylim(-0.5, len(panels) - 0.25)
     R.set_xlim(0, 115); R.set_xticks([0, 20, 40, 60, 80, 100])
     R.set_xlabel(f"Recovered, of {n} single-CS loci (%)", color=INK)
     R.set_title("Exact recovery", color=INK, fontsize=11)

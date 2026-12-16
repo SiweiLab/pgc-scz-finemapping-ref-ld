@@ -1,0 +1,5 @@
+run,trait,regions,positives,auprc_allpos,recovered,n_confident,fp50
+eur_gnomad,Plt,836,3099,0.1626,160,354,1553
+eur_gctb,Plt,836,3099,0.7385,291,354,145
+eur_aou,Plt,836,3099,0.3839,241,354,327
+eur_wgsz,Plt,836,3099,0.0453,45,354,563

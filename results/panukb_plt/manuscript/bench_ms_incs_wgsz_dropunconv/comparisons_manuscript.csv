@@ -1,0 +1,7 @@
+a,b,d_auprc,d_lo,d_hi,rec_a_only,rec_b_only,mcnemar_p
+eur_gnomad,eur_gctb,-0.5758,-0.6082,-0.546,10,141,0.0
+eur_gnomad,eur_aou,-0.2213,-0.2587,-0.1882,17,98,0.0
+eur_gnomad,eur_wgsz,0.1174,0.1004,0.1356,130,15,0.0
+eur_gctb,eur_aou,0.3546,0.3102,0.3969,77,27,0.0
+eur_gctb,eur_wgsz,0.6932,0.6623,0.7253,252,6,0.0
+eur_aou,eur_wgsz,0.3387,0.2998,0.38,203,7,0.0

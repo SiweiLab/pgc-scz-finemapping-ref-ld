@@ -118,12 +118,13 @@ def main():
             print(md(it) + "\n")
     print("## Sensitivity: QC v2 (A/T and C/G SNPs with MAF < 0.4 kept; re-clumped, 833 loci)\n")
     section("All loci", "qc2/bench_qc2_incs")
+    section("All loci, unconverged fits make no calls", "qc2/bench_qc2_incs_dropunconv")
     section("Loci significant in both Pan-UKB and UKB WGS", "qc2/bench_qc2_incs_625")
     section("Loci where every panel converged", "qc2/bench_qc2_incs_allconv")
     print("## Before variant QC (all Pan-UKB variants, 843 loci)\n")
-    section("All loci", "manuscript/bench_ms_incs",
+    section("All loci", "manuscript/bench_ms_incs_wgsz",
             "The in-sample benchmark here shares UKB imputation errors (see REPORT.md).")
-    section("All loci, unconverged fits make no calls", "manuscript/bench_ms_incs_dropunconv")
+    section("All loci, unconverged fits make no calls", "manuscript/bench_ms_incs_wgsz_dropunconv")
     print("## Convergence at the 100-iteration cap\n")
     convergence()
     print("## Which per-locus measures flag discordant loci (AUROC [95% CI])\n")

@@ -1,0 +1,9 @@
+noise floor = the benchmark itself (same fit): not scored
+regions 830, confident 353, positives 3216
+     run  regions  positives  positives_seen  variant_coverage  auprc_allpos  auprc  auprc_lo  auprc_hi  recovered  n_confident  fp50  fp90  fp50_regions  converged  unconverged_dropped
+eur_wgsz      830       3216            3216               1.0         0.254  0.254     0.227     0.284         90          353   253   154           126        800                 True
+Empty DataFrame
+Columns: []
+Index: []
+   panel  regions  discordant  median_s  auroc_s  spearman_s_maxdpip  spearman_p
+eur_wgsz      830         368     0.007    0.514               0.193         0.0

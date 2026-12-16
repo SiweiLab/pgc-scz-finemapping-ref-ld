@@ -1,0 +1,2 @@
+run,regions,positives,positives_seen,variant_coverage,auprc_allpos,auprc,auprc_lo,auprc_hi,recovered,n_confident,fp50,fp90,fp50_regions,converged,unconverged_dropped
+eur_wgsz,830,3216,3216,1.0,0.2535,0.2535,0.2271,0.2838,90,353,253,154,126,800,True
