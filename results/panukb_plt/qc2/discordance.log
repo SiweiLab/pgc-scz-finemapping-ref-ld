@@ -1,0 +1,80 @@
+/Users/qinhe/PyCharmMiscProject/pgc-scz-finemapping-ref-ld/analyses/discordance_eval.py:125: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  spearman_maxdpip=spearmanr(x[ok], d.max_abs_dpip.to_numpy()[ok]).statistic)
+/Users/qinhe/PyCharmMiscProject/pgc-scz-finemapping-ref-ld/analyses/discordance_eval.py:125: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  spearman_maxdpip=spearmanr(x[ok], d.max_abs_dpip.to_numpy()[ok]).statistic)
+/Users/qinhe/PyCharmMiscProject/pgc-scz-finemapping-ref-ld/analyses/discordance_eval.py:125: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  spearman_maxdpip=spearmanr(x[ok], d.max_abs_dpip.to_numpy()[ok]).statistic)
+/Users/qinhe/PyCharmMiscProject/pgc-scz-finemapping-ref-ld/analyses/discordance_eval.py:125: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  spearman_maxdpip=spearmanr(x[ok], d.max_abs_dpip.to_numpy()[ok]).statistic)
+/Users/qinhe/PyCharmMiscProject/pgc-scz-finemapping-ref-ld/analyses/discordance_eval.py:125: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  spearman_maxdpip=spearmanr(x[ok], d.max_abs_dpip.to_numpy()[ok]).statistic)
+/Users/qinhe/PyCharmMiscProject/pgc-scz-finemapping-ref-ld/analyses/discordance_eval.py:125: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  spearman_maxdpip=spearmanr(x[ok], d.max_abs_dpip.to_numpy()[ok]).statistic)
+/Users/qinhe/PyCharmMiscProject/pgc-scz-finemapping-ref-ld/analyses/discordance_eval.py:125: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  spearman_maxdpip=spearmanr(x[ok], d.max_abs_dpip.to_numpy()[ok]).statistic)
+/Users/qinhe/PyCharmMiscProject/pgc-scz-finemapping-ref-ld/analyses/discordance_eval.py:125: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  spearman_maxdpip=spearmanr(x[ok], d.max_abs_dpip.to_numpy()[ok]).statistic)
+/Users/qinhe/PyCharmMiscProject/pgc-scz-finemapping-ref-ld/analyses/discordance_eval.py:125: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  spearman_maxdpip=spearmanr(x[ok], d.max_abs_dpip.to_numpy()[ok]).statistic)
+     panel          group           measure  loci  discordant  auroc  spearman_maxdpip  auroc_lo  auroc_hi  flagged  sensitivity  specificity   ppv
+eur_gnomad       baseline         lead_absz   830         273  0.729             0.460     0.690     0.767      NaN          NaN          NaN   NaN
+eur_gnomad       baseline             n_sig   830         273  0.729             0.404     0.692     0.766      NaN          NaN          NaN   NaN
+eur_gnomad  z-consistency                 s   830         273  0.709             0.303     0.669     0.748      NaN          NaN          NaN   NaN
+eur_gnomad  z-consistency  kriging_outliers   830         273  0.608             0.296     0.578     0.639      NaN          NaN          NaN   NaN
+eur_gnomad  z-consistency   slalom_outliers   830         273  0.563             0.234     0.541     0.587      NaN          NaN          NaN   NaN
+eur_gnomad  z-consistency slalom_suspicious   830         273  0.564             0.235     0.541     0.588     63.0        0.161        0.966 0.698
+eur_gnomad            fit       unconverged   830         273  0.564             0.321     0.546     0.584     35.0        0.128        1.000 1.000
+eur_gnomad            fit check_prior_retry   830         273  0.529             0.215     0.517     0.544     16.0        0.059        1.000 1.000
+eur_gnomad            fit              n_cs   830         273  0.844             0.610     0.813     0.874      NaN          NaN          NaN   NaN
+eur_gnomad            fit     min_cs_purity   820         265  0.583             0.076     0.542     0.625      NaN          NaN          NaN   NaN
+eur_gnomad            fit  cross_panel_dpip   830         273  0.869             0.771     0.839     0.898      NaN          NaN          NaN   NaN
+eur_gnomad           data          coverage   830         273  0.584             0.186     0.546     0.626      NaN          NaN          NaN   NaN
+eur_gnomad           data    top10_coverage   830         273  0.483             0.015     0.457     0.508      NaN          NaN          NaN   NaN
+eur_gnomad           data      lead_missing   830         273  0.531             0.193     0.517     0.549     26.0        0.073        0.989 0.769
+eur_gnomad           data      dmaf_max_sig   825         269  0.730             0.363     0.691     0.767      NaN          NaN          NaN   NaN
+eur_gnomad           data       dmaf_frac01   830         273  0.556             0.136     0.516     0.595      NaN          NaN          NaN   NaN
+eur_gnomad           data           min_eig   804         249  0.632             0.153     0.589     0.674      NaN          NaN          NaN   NaN
+eur_gnomad benchmark-only        dR_max_sig   818         267  0.758             0.419     0.722     0.794      NaN          NaN          NaN   NaN
+eur_gnomad benchmark-only        dR_med_sig   818         267  0.516            -0.024     0.478     0.556      NaN          NaN          NaN   NaN
+  eur_gctb       baseline         lead_absz   830         126  0.664             0.280     0.608     0.720      NaN          NaN          NaN   NaN
+  eur_gctb       baseline             n_sig   830         126  0.650             0.189     0.596     0.704      NaN          NaN          NaN   NaN
+  eur_gctb  z-consistency                 s   830         126  0.581             0.101     0.530     0.637      NaN          NaN          NaN   NaN
+  eur_gctb  z-consistency  kriging_outliers   830         126  0.527             0.046     0.496     0.562      NaN          NaN          NaN   NaN
+  eur_gctb  z-consistency   slalom_outliers   830         126  0.545             0.092     0.515     0.579      NaN          NaN          NaN   NaN
+  eur_gctb  z-consistency slalom_suspicious   830         126  0.544             0.089     0.515     0.578     56.0        0.143        0.946 0.321
+  eur_gctb            fit       unconverged   830         126  0.500               NaN     0.500     0.500      0.0        0.000        1.000   NaN
+  eur_gctb            fit check_prior_retry   830         126  0.500               NaN     0.500     0.500      0.0        0.000        1.000   NaN
+  eur_gctb            fit              n_cs   830         126  0.764             0.349     0.716     0.813      NaN          NaN          NaN   NaN
+  eur_gctb            fit     min_cs_purity   825         121  0.709             0.074     0.658     0.759      NaN          NaN          NaN   NaN
+  eur_gctb            fit  cross_panel_dpip   830         126  0.740             0.424     0.691     0.786      NaN          NaN          NaN   NaN
+  eur_gctb           data          coverage   830         126  0.529             0.058     0.478     0.577      NaN          NaN          NaN   NaN
+  eur_gctb           data    top10_coverage   830         126  0.514             0.005     0.482     0.549      NaN          NaN          NaN   NaN
+  eur_gctb           data      lead_missing   830         126  0.533             0.129     0.512     0.557     13.0        0.071        0.994 0.692
+  eur_gctb           data      dmaf_max_sig   829         125  0.619             0.156     0.566     0.673      NaN          NaN          NaN   NaN
+  eur_gctb           data       dmaf_frac01   830         126  0.500               NaN     0.500     0.500      NaN          NaN          NaN   NaN
+  eur_gctb           data           min_eig   786         105  0.474            -0.038     0.417     0.529      NaN          NaN          NaN   NaN
+  eur_gctb benchmark-only        dR_max_sig   825         125  0.710             0.307     0.653     0.762      NaN          NaN          NaN   NaN
+  eur_gctb benchmark-only        dR_med_sig   825         125  0.589             0.109     0.536     0.642      NaN          NaN          NaN   NaN
+   eur_aou  z-consistency                 s   830         138  0.618             0.124     0.565     0.666      NaN          NaN          NaN   NaN
+   eur_aou            fit       unconverged   830         138  0.580             0.267     0.550     0.613     22.0        0.159        1.000 1.000
+   eur_aou            fit check_prior_retry   830         138  0.500               NaN     0.500     0.500      0.0        0.000        1.000   NaN
+   eur_aou            fit              n_cs   830         138  0.831             0.372     0.785     0.870      NaN          NaN          NaN   NaN
+   eur_aou            fit     min_cs_purity   829         137  0.579             0.035     0.528     0.630      NaN          NaN          NaN   NaN
+   eur_aou            fit  cross_panel_dpip   830         138  0.834             0.482     0.787     0.877      NaN          NaN          NaN   NaN
+  eur_wgsz       baseline         lead_absz   830         396  0.487             0.320     0.446     0.526      NaN          NaN          NaN   NaN
+  eur_wgsz       baseline             n_sig   830         396  0.503             0.255     0.464     0.542      NaN          NaN          NaN   NaN
+  eur_wgsz  z-consistency                 s   830         396  0.564             0.220     0.525     0.604      NaN          NaN          NaN   NaN
+  eur_wgsz  z-consistency  kriging_outliers   830         396  0.518             0.222     0.485     0.549      NaN          NaN          NaN   NaN
+  eur_wgsz  z-consistency   slalom_outliers   830         396  0.493             0.022     0.468     0.519      NaN          NaN          NaN   NaN
+  eur_wgsz  z-consistency slalom_suspicious   830         396  0.494             0.017     0.468     0.520    148.0        0.172        0.816 0.459
+  eur_wgsz            fit       unconverged   830         396  0.538             0.305     0.525     0.551     30.0        0.076        1.000 1.000
+  eur_wgsz            fit check_prior_retry   830         396  0.500               NaN     0.500     0.500      0.0        0.000        1.000   NaN
+  eur_wgsz            fit              n_cs   830         396  0.510             0.430     0.471     0.547      NaN          NaN          NaN   NaN
+  eur_wgsz            fit     min_cs_purity   736         322  0.560             0.072     0.518     0.602      NaN          NaN          NaN   NaN
+  eur_wgsz            fit  cross_panel_dpip   830         396  0.611             0.732     0.571     0.649      NaN          NaN          NaN   NaN
+  eur_wgsz           data          coverage   830         396  0.500               NaN     0.500     0.500      NaN          NaN          NaN   NaN
+  eur_wgsz           data    top10_coverage   830         396  0.500               NaN     0.500     0.500      NaN          NaN          NaN   NaN
+  eur_wgsz           data      lead_missing   830         396  0.500               NaN     0.500     0.500      0.0        0.000        1.000   NaN
+  eur_wgsz           data      dmaf_max_sig   796         367  0.518             0.233     0.477     0.559      NaN          NaN          NaN   NaN
+  eur_wgsz           data       dmaf_frac01   830         396  0.500               NaN     0.500     0.500      NaN          NaN          NaN   NaN
+  eur_wgsz           data           min_eig   748         342  0.516             0.011     0.473     0.557      NaN          NaN          NaN   NaN
