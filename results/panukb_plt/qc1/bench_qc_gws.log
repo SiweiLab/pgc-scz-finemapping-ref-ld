@@ -1,0 +1,18 @@
+--loci-subset: 818 of 832 regions kept (2 listed loci not scored)
+regions 818, confident 425, positives 6752
+             run  regions  positives  positives_seen  variant_coverage  auprc_allpos  auprc  auprc_lo  auprc_hi  recovered  n_confident  fp50  fp90  fp50_regions
+finemap_insample      818       6752            6752             1.000         0.462  0.462     0.443     0.482        425          425     0     0             0
+      eur_gnomad      818       6752            4140             0.564         0.259  0.423     0.238     0.281        290          425   445   340           169
+        eur_gctb      818       6752            5135             0.707         0.413  0.543     0.394     0.432        345          425    82    50            54
+         eur_aou      818       6752            6338             0.944         0.372  0.396     0.349     0.394        363          425   173   140            72
+               a          b  d_auprc   d_lo   d_hi  rec_a_only  rec_b_only  mcnemar_p
+finemap_insample eur_gnomad    0.203  0.177  0.228         135           0       0.00
+finemap_insample   eur_gctb    0.049  0.033  0.065          80           0       0.00
+finemap_insample    eur_aou    0.090  0.069  0.112          62           0       0.00
+      eur_gnomad   eur_gctb   -0.154 -0.176 -0.130          25          80       0.00
+      eur_gnomad    eur_aou   -0.113 -0.134 -0.090          14          87       0.00
+        eur_gctb    eur_aou    0.041  0.022  0.061          32          50       0.06
+     panel  regions  discordant  median_s  auroc_s  spearman_s_maxdpip  spearman_p
+eur_gnomad      818         273     0.004    0.653               0.262       0.000
+  eur_gctb      818         127     0.002    0.526               0.087       0.013
+   eur_aou      818         125     0.013    0.583               0.150       0.000

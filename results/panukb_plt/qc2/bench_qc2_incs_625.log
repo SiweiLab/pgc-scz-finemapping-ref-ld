@@ -1,0 +1,24 @@
+--loci-subset: 623 of 830 regions kept (2 listed loci not scored)
+regions 623, confident 215, positives 2713
+             run  regions  positives  positives_seen  variant_coverage  auprc_allpos  auprc  auprc_lo  auprc_hi  recovered  n_confident  fp50  fp90  fp50_regions
+finemap_insample      623       2713            2713             1.000         0.964  0.964     0.959     0.969        215          215     0     0             0
+      eur_gnomad      623       2713            2485             0.559         0.389  0.424     0.350     0.430        150          215   571   433           213
+        eur_gctb      623       2713            2614             0.704         0.740  0.768     0.709     0.771        180          215   132    72            89
+         eur_aou      623       2713            2641             0.943         0.667  0.685     0.623     0.712        183          215   223   175           106
+        eur_wgsz      623       2713            2713             1.000         0.253  0.253     0.225     0.284         71          215   379   272           150
+               a          b  d_auprc   d_lo   d_hi  rec_a_only  rec_b_only  mcnemar_p
+finemap_insample eur_gnomad    0.575  0.533  0.613          65           0      0.000
+finemap_insample   eur_gctb    0.225  0.194  0.256          35           0      0.000
+finemap_insample    eur_aou    0.297  0.253  0.342          32           0      0.000
+finemap_insample   eur_wgsz    0.711  0.679  0.739         144           0      0.000
+      eur_gnomad   eur_gctb   -0.351 -0.391 -0.309          11          41      0.000
+      eur_gnomad    eur_aou   -0.278 -0.320 -0.236          11          44      0.000
+      eur_gnomad   eur_wgsz    0.136  0.098  0.176          94          15      0.000
+        eur_gctb    eur_aou    0.073  0.029  0.116          20          23      0.761
+        eur_gctb   eur_wgsz    0.487  0.448  0.524         120          11      0.000
+         eur_aou   eur_wgsz    0.414  0.369  0.459         120           8      0.000
+     panel  regions  discordant  median_s  auroc_s  spearman_s_maxdpip  spearman_p
+eur_gnomad      623         240     0.005    0.720               0.359       0.000
+  eur_gctb      623         111     0.002    0.591               0.131       0.001
+   eur_aou      623         127     0.016    0.612               0.136       0.001
+  eur_wgsz      623         276     0.007    0.595               0.254       0.000
