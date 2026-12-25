@@ -135,8 +135,9 @@ def fit_locus(source, locus, configs, seeds, drops, out):
     ss = pd.DataFrame({"beta": g.beta_marginal, "se": g.se_marginal, "z": g.beta_marginal / g.se_marginal}, index=vk)
     ss.index.name = "vkey"
     fl = FLAGS.reindex(vk)
-    if fl.maf_gwas.isna().any():
-        raise ValueError(f"{int(fl.maf_gwas.isna().sum())} variants without QC flags")
+    # 20 indels have flags but no maf_gwas (REF/ALT also listed reversed, so the key was ambiguous): they pass maf01, paf10
+    if fl.indel.isna().any():
+        raise ValueError(f"{int(fl.indel.isna().sum())} variants without QC flags")
     done = {}   # variant set -> (table path, header path)
     for root in list(seeds.values()) + [os.path.join(out, j[0]) for j in jobs if j not in todo]:
         t, h, _ = paths(root, source, locus)
