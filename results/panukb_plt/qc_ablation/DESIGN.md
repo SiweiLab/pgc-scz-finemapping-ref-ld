@@ -4,7 +4,7 @@ Pan-UKB platelets, SuSiE-RSS, benchmark = Pan-UKB z with Pan-UKB in-sample LD. D
 the original 843 loci. Variants are dropped, loci are never re-defined (the re-clumped 833-locus QC v2 is retired as a
 comparison; its variant rule is tested on the 843 loci as `all_ambig40`).
 
-- **Filter:** drops variants. The user can apply it to any panel. The benchmark is refitted on the same variants.
+- **Filter:** drops variants. The user can apply it to any panel. The in-sample benchmark is refitted with the same filter.
 - **Panel factor:** a property of the reference LD. The variants and z stay the same.
 - **Diagnostic:** flags a locus after fitting. It changes nothing by itself.
 
@@ -46,7 +46,12 @@ s, kriging, SLALOM, convergence, disagreement between panels: `../qc1/discordanc
 fitting setting, not a filter: concordance unchanged.
 
 ## Scoring (`analyses/score_qc_ablation.py`)
-- Matched benchmark (same filter on both sides) and fixed benchmark (QC v1).
+Both sides always get the same filter (decided 2026-12-25).
+- **Which filter helps:** matched benchmark, the in-sample fit redone with the panel's filter, so only the LD differs.
+- **Which panel is best:** QC v1 on both the panel and the benchmark.
+- **What a filter costs:** the share of in-sample signals it removes, reported next to its score.
+- The fixed QC v1 benchmark is not used to judge filters: it also penalises a different variant set. In-sample LD itself
+  scores AUPRC 0.83 against it without QC, 0.86 with indels dropped, 0.28 with INFO >= 0.99.
 - Within a panel, every configuration is scored on the same loci: those of the 843 with a benchmark credible set under
   every configuration.
 - Changes from `none` and `all` with paired bootstrap CIs over loci, also for odd and even chromosomes separately.

@@ -3,9 +3,11 @@
 
 Definitions are score_bbj.py's, with positives = variants in a benchmark 95% CS with PIP > 0.1 (its *_incs sets).
 Two benchmarks per configuration and panel:
-  matched  the in-sample fit under the same configuration (same filter on both sides)
-  fixed    the in-sample fit under QC v1 (all) for every configuration, so a filter can't gain by removing positives.
-           Calls on variants outside QC v1 are not scored.
+  matched  MAIN. The in-sample fit under the same configuration: both sides have the same filter, so only the LD differs.
+           A filter can gain by removing hard signals, so report the share of in-sample signals it removes as well.
+  fixed    the in-sample fit under QC v1 (all) for every configuration. Not for judging filters: it also penalises a
+           different variant set (in-sample LD itself scores 0.83 without QC, 0.86 with indels dropped).
+           Calls on variants outside QC v1 are not scored. For `all` the two benchmarks are the same fit.
 Loci: the original 843, never re-defined. Within a panel and benchmark every configuration is scored on the same loci,
 those with a benchmark CS under every configuration (--all-loci: each configuration's own).
 Each configuration is compared with `none` and with `all` by a paired bootstrap over loci (the same resampled loci for
