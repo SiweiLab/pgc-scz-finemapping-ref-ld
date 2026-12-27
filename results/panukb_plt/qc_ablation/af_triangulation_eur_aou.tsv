@@ -1,0 +1,3 @@
+source	type	shared_variants	discordant	closer_to_wgs	closer_to_imputed	within05_wgs	within05_imputed	neither
+eur_aou	SNP	2370926	751	616 (82.0%)	135 (18.0%)	593 (79.0%)	110 (14.6%)	48 (6.4%)
+eur_aou	indel	139555	1783	1609 (90.2%)	174 (9.8%)	1595 (89.5%)	133 (7.5%)	55 (3.1%)
