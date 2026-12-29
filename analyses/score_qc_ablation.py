@@ -9,7 +9,8 @@ Two benchmarks per configuration and panel:
            different variant set (in-sample LD itself scores 0.83 without QC, 0.86 with indels dropped).
            Calls on variants outside QC v1 are not scored. For `all` the two benchmarks are the same fit.
 Loci: the original 843, never re-defined. Within a panel and benchmark every configuration is scored on the same loci,
-those with a benchmark CS under every configuration (--all-loci: each configuration's own).
+those with a benchmark CS under every configuration (--all-loci: each configuration's own). --exclude leaves configurations
+out: strict INFO and MAF filters leave many loci without a benchmark CS (769 shared loci with them, 825 without).
 Each configuration is compared with `none` and with `all` by a paired bootstrap over loci (the same resampled loci for
 both). Repeated for all, odd and even chromosomes: choose thresholds on one half, confirm on the other.
 
@@ -18,7 +19,7 @@ score_bbj.py: when several variants share the top PIP, sharing any one of them c
 row order (at most a few loci differ from the score_bbj.py tables).
 
 Usage: python3 score_qc_ablation.py --fit FIT_ABL --panels eur_gctb,eur_gnomad[,eur_aou] --out OUT_DIR
-         [--boot 2000] [--jobs 6] [--drop-unconverged]
+         [--boot 2000] [--jobs 6] [--drop-unconverged] [--exclude only_info95,only_info99,only_maf01]
 Writes OUT_DIR/qc_ablation.csv, one row per (benchmark, half, panel, config).
 """
 import argparse
@@ -41,6 +42,7 @@ ap.add_argument("--boot", type=int, default=2000)
 ap.add_argument("--jobs", type=int, default=6)
 ap.add_argument("--drop-unconverged", action="store_true")
 ap.add_argument("--all-loci", action="store_true")
+ap.add_argument("--exclude", default="", help="configurations to leave out, comma-separated")
 a = ap.parse_args()
 
 
@@ -54,6 +56,10 @@ def load(cfg, src, drop=False):
     if not os.path.exists(f):
         return None
     d = pd.read_csv(f, sep="\t").rename(columns={"cs": "cs_id"})
+    n = os.path.join(a.fit, f"n_variants_{src}.csv.gz")    # a table cut to credible-set rows (AoU) has its counts here
+    if os.path.exists(n):
+        n = pd.read_csv(n)
+        d.attrs["n_variants"] = n[n.config == cfg].set_index("locus").n_variants
     if drop:                                                # as sb.load_fit: an unconverged fit makes no calls
         d.loc[~d.converged, "pip"] = 0.0
         d.loc[~d.converged, "cs_id"] = -1
@@ -95,7 +101,8 @@ def score_one(kind, b, r):
     bcs, rcs = b[b.cs_id != -1], r[r.cs_id != -1]
     loci = sorted(set(bcs.locus) & set(fitted.index))
     # matched: the panel's variants are a subset of the benchmark's, so coverage is a ratio of row counts
-    cov = r.locus.isin(loci).sum() / b.locus.isin(loci).sum() if kind == "matched" else np.nan
+    nv = r.attrs.get("n_variants", r.groupby("locus").size())
+    cov = nv[nv.index.isin(loci)].sum() / b.locus.isin(loci).sum() if kind == "matched" else np.nan
     # only variants in a CS of either fit can be a positive or a call; a call must be a benchmark variant
     key = pd.MultiIndex.from_frame(rcs[["locus", "vkey"]])
     near = b[b.locus.isin(rcs.locus.unique()) & b.vkey.isin(set(rcs.vkey)) & (b.cs_id == -1)]
@@ -114,12 +121,23 @@ def score_one(kind, b, r):
     return dict(loci=loci, tp=tp, n=n, bpos=bpos, d=d, n_fit=len(fitted), cov=cov)
 
 
+def signals_removed(job):
+    """Share of the unfiltered in-sample signals (in a 95% CS, PIP > 0.1) that the configuration's filters drop."""
+    cfg, panel = job
+    n, b = bench("none"), bench(f"{cfg}@{panel}" if os.path.exists(os.path.join(a.fit, f"{cfg}@{panel}")) else cfg)
+    if n is None or b is None:
+        return job, np.nan
+    s = n[n.pip > 0.1]
+    return job, 1 - pd.MultiIndex.from_frame(s[["locus", "vkey"]]).isin(pd.MultiIndex.from_frame(b[["locus", "vkey"]])).mean()
+
+
 def main():
-    configs = sorted(x for x in os.listdir(a.fit) if "@" not in x and os.path.isdir(os.path.join(a.fit, x)))
+    configs = sorted(x for x in os.listdir(a.fit) if "@" not in x and x not in a.exclude.split(",") and os.path.isdir(os.path.join(a.fit, x)))
     res = {}
     with ProcessPoolExecutor(a.jobs) as ex:
         for x in ex.map(score, [(c, p) for c in configs for p in a.panels.split(",")]):
             res.update(x)
+        removed = dict(ex.map(signals_removed, [(c, p) for c in configs for p in a.panels.split(",")]))
     for j, v in res.items():
         if v is None:
             print("not scored (fits missing):", *j)
@@ -151,7 +169,7 @@ def main():
             s = v["d"][[m[pos[l]] for l in v["loci"]]]
             A, Rr = stat[kind, c, p]
             row = dict(benchmark=kind, half=half, panel=p, config=c, loci=len(s), fitted=v["n_fit"],
-                       positives=int(W[0, [pos[l] for l in v["loci"]]] @ v["bpos"]), coverage=v["cov"],
+                       positives=int(W[0, [pos[l] for l in v["loci"]]] @ v["bpos"]), coverage=v["cov"], signals_removed=removed[c, p],
                        auprc=A[0], auprc_lo=np.nanpercentile(A[1:], 2.5), auprc_hi=np.nanpercentile(A[1:], 97.5),
                        recovered=int(s.rec.sum()), confident=int(s.conf.sum()), recovery=Rr[0],
                        unsupported=int(s.fp.sum()), unsupported_loci=int((s.fp > 0).sum()),
