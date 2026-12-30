@@ -83,3 +83,22 @@ are counted first; "different LD" is the remainder, whatever its cause:
 | gnomAD | 0.497 | 0.237 | 0.266 | 0.300 |
 
 In-sample LD with one cut, at the loci it changes: 1 Mb 0.53 (99 loci), GCTB blocks 0.80 (203 loci).
+
+### PolyFun, locus groups, WGS z (added 2026-12-30)
+PolyFun (UKB, ~337k British; `*_polyfun*.csv`): 822 of 843 loci fit in one of its 3 Mb windows. On the 804 loci shared by all
+panels, all filters: PolyFun 0.907 (missing variants 0.083, different LD 0.009), GCTB 0.797, AoU 0.786, gnomAD 0.543. It has no
+allele frequencies, so the GWAS vs panel frequency check can't be run for it.
+
+Locus groups (AUPRC, all filters; uncut / crosses a GCTB block, <= 1 Mb / > 1 Mb): GCTB 0.851 / 0.766 / 0.638,
+AoU 0.807 / 0.828 / 0.649, gnomAD 0.617 / 0.601 / 0.259.
+
+Genotype source (`wgsz_by_panel.csv`, `analyses/score_wgsz.py`; QC v1, 716 loci): each z scored against that z with Pan-UKB LD.
+
+| panel | imputed z | WGS z |
+|---|---|---|
+| PolyFun | 0.904 | 0.916 |
+| GCTB | 0.788 | 0.763 |
+| gnomAD (WGS) | 0.489 | 0.497 |
+
+gnomAD's gap to GCTB changes by +0.033 (-0.017 to 0.079) and to PolyFun by -0.005 (-0.054 to 0.039): no detectable gain from
+matching a WGS panel to a WGS GWAS after QC v1. Caveat: the WGS-z reference itself uses imputed LD, and AoU isn't tested yet.

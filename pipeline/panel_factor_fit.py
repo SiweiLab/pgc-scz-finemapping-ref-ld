@@ -38,8 +38,8 @@ import bbj_fit as bf  # noqa: E402
 import ld_io  # noqa: E402
 from qc_ablation_fit import INSAMPLE, paths, run_susie  # noqa: E402
 
-COV = ("cov_eur_gctb", "cov_eur_gnomad", "cov_eur_aou")
-FACTORS = COV + ("win1mb", "gctb_blocks")
+FACTORS = ("cov_eur_gctb", "cov_eur_gnomad", "cov_eur_aou") + ("win1mb", "gctb_blocks")
+COV = FACTORS[:3] + ("cov_eur_polyfun",)          # PolyFun covers 822 loci: ask for it by name
 WINDOW = 1_000_000
 
 
@@ -129,7 +129,7 @@ def main():
     if bf.KEEP_FILE or bf.Z_INPUT == "wgs" or os.environ.get("SUSIE_MAX_ITER"):
         sys.exit("unset KEEP_FILE, Z_INPUT and SUSIE_MAX_ITER")
     a.factors = a.factors.split(",")
-    if set(a.factors) - set(FACTORS + ("self",)):
+    if set(a.factors) - set(FACTORS + COV + ("self",)):
         sys.exit(f"unknown factors: {sorted(set(a.factors) - set(FACTORS))}")
     lists = {k: pd.read_csv(v, sep="\t").groupby("locus").vkey.agg(list).to_dict()
              for k, v in (x.split("=", 1) for x in a.variants)}

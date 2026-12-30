@@ -16,13 +16,30 @@ present in WGS, and imputed and WGS frequencies within 0.1. *Requires WGS of the
 
 Alternative version, `panukb_qc_filters_769loci`: every filter, and **b**, scored on the same 769 loci; the rest is unchanged.
 
+Version with PolyFun's UK Biobank LD, `panukb_qc_filters_polyfun`: all panels on the 804 loci that also fit in one 3 Mb PolyFun
+window (MAF and INFO rows: 748). PolyFun's files have no allele frequencies, so GWAS vs panel frequency is not available for it
+and its line in **b** skips that step. Scores: `qc_ablation_polyfun.csv`, `qc_ablation_polyfun_all.csv` (MAF and INFO rows).
+
 **Figure 2. Why reference panels fall short of in-sample LD (`panukb_panel_factors_allfilters`).**
 Panel and benchmark both after all filters of the last step of Figure 1b (GWAS vs panel frequency, no indels, no A/T or C/G
 variants, UKB WGS checks).
 **a**, AUPRC of each panel over the 825 loci of Figure 1, and its loss, split in order into missing variants (1 - AUPRC of in-sample LD
 limited to the variants the panel carries) and different LD (the rest, whatever its cause).
-**b**, In-sample LD set to zero between GCTB's LD blocks or beyond 1 Mb (as in gnomAD), at the loci each cut changes. Open
-circles, in-sample LD with one change; filled circles, the panel itself; bars, 95% CIs.
+**b**, The same scores by locus group: within one GCTB block and at most 1 Mb long (no panel's LD is cut), crossing GCTB
+blocks but at most 1 Mb (only GCTB's LD is cut), and longer than 1 Mb (gnomAD's LD is cut; GCTB's too where the locus crosses
+blocks). All of Us LD is never cut and shows how hard each group is. Bars, 95% CIs from a bootstrap over loci.
+
+Version with PolyFun's UK Biobank LD (about 337,000 British-ancestry participants), `panukb_panel_factors_polyfun_by_rule`: all
+panels on the 804 loci that also fit in one 3 Mb PolyFun window. PolyFun's files have no allele frequencies, so it has every
+filter except GWAS vs panel frequency. **b**, Left, loci within one GCTB block or crossing blocks; right, loci up to or over
+gnomAD's 1 Mb limit. Filled circles, the panel with that cut; open circles, All of Us and PolyFun, whose LD is never cut, at the
+same loci. `panukb_panel_factors_polyfun`: the same with the three locus groups above. `panukb_panel_factors_allfilters_by_rule`:
+the by-rule panel without PolyFun, 825 loci.
 
 Alternative version, `panukb_panel_factors_qcv1`: QC v1 on both sides, that is, the same filters without GWAS vs panel
 frequency; same 825 loci.
+
+**Supplementary figure. Removing long-range LD from in-sample LD (`panukb_ld_cuts`).**
+In-sample LD set to zero between GCTB's LD blocks or beyond 1 Mb (as in gnomAD), at the loci each cut changes. Open circles,
+in-sample LD with one change: long-range LD removed, or the variants the panel lacks removed. Filled circles, the panel itself.
+Bars, 95% CIs. Same filters as Figure 2.

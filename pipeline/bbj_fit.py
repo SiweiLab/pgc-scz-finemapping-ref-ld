@@ -152,7 +152,7 @@ def fit_locus(source, locus, modes):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--source", required=True, choices=["eur_panukb", "eur_gnomad", "eur_aou", "eur_gctb"])
+    ap.add_argument("--source", required=True, choices=["eur_panukb", "eur_gnomad", "eur_aou", "eur_gctb", "eur_polyfun"])
     ap.add_argument("--modes", default="manuscript")
     ap.add_argument("--loci")
     ap.add_argument("--jobs", type=int, default=2)

@@ -17,6 +17,7 @@ frequency, so eur_maf is NA here. `block` holds the window name.
 
 Usage:
   python build_ld_eur_polyfun.py MASTER_TSV OUT_DIR SCRATCH_DIR [--workers N] [--only W,...]
+    [--windows FILE] [--start 1 --step 1]   (Pan-UKB platelets: ../inputs/polyfun_windows_panukb.tsv, 822 of 843 loci)
 Writes OUT_DIR/ld_v2/eur_polyfun/{locus}/{R.npz,snps.tsv.gz}, OUT_DIR/polyfun_presence/
 {window}.tsv.gz (merged at the end into polyfun_presence.tsv.gz), build_polyfun.log.
 Resumable: a window whose loci all have R.npz is skipped.
@@ -128,6 +129,9 @@ def main():
     ap.add_argument("scratch")
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--only", default=None)
+    ap.add_argument("--windows", default=os.path.join(HERE, "..", "inputs", "polyfun_windows.tsv"))
+    ap.add_argument("--start", type=int, default=1, help="1-based first window")
+    ap.add_argument("--step", type=int, default=1, help="then every STEP-th, for job arrays")
     a = ap.parse_args()
     os.makedirs(os.path.join(a.out_dir, "polyfun_presence"), exist_ok=True)
     log = open(os.path.join(a.out_dir, "build_polyfun.log"), "a")
@@ -138,11 +142,12 @@ def main():
         log.flush()
 
     loci = sorted(pd.read_csv(a.master, sep="\t", usecols=["locus"])["locus"].unique())
-    wm = pd.read_csv(os.path.join(HERE, "..", "inputs", "polyfun_windows.tsv"), sep="\t")
+    wm = pd.read_csv(a.windows, sep="\t")
     wm = wm[wm["locus"].isin(loci) & (wm["locus"] != EXCLUDED_LOCUS)]
     by_w = wm.groupby("window")["locus"].apply(list).to_dict()
     if a.only:
         by_w = {w: by_w[w] for w in a.only.split(",")}
+    by_w = {w: by_w[w] for w in sorted(by_w)[a.start - 1::a.step]}
     root = os.path.join(a.out_dir, "ld_v2", "eur_polyfun")
     todo = {w: ls for w, ls in by_w.items()
             if not (all(os.path.exists(os.path.join(root, L, "R.npz")) for L in ls)
@@ -150,7 +155,7 @@ def main():
     say(f"{len(by_w)} windows over {sum(map(len, by_w.values()))} loci; {len(todo)} to do; "
         f"{a.workers} workers")
     t0 = time.time()
-    tot = 0
+    tot = bad = 0
     with ProcessPoolExecutor(a.workers) as ex:
         futs = {ex.submit(process_window, w, ls, a.master, a.out_dir, a.scratch): w for w, ls in todo.items()}
         for i, f in enumerate(as_completed(futs), 1):
@@ -159,6 +164,7 @@ def main():
                 w, res, nb, t_dl, t_all = f.result()
             except Exception as e:  # noqa: BLE001
                 say(f"[FAIL] {w}: {e!r}")
+                bad += 1
                 continue
             tot += nb
             say(f"[{i}/{len(todo)}] {w} {nb / 1e9:.2f} GB dl {t_dl:.0f}s total {t_all:.0f}s | "
@@ -166,10 +172,11 @@ def main():
                             f"diag[{r['diag_min']:.3f},{r['diag_max']:.3f}]" for r in res)
                 + f" | cum {tot / 1e9:.0f} GB, {(time.time() - t0) / 60:.0f} min")
     parts = [os.path.join(a.out_dir, "polyfun_presence", f"{w}.tsv.gz") for w in by_w]
-    if all(os.path.exists(p) for p in parts):
+    if a.step == 1 and all(os.path.exists(p) for p in parts):
         pd.concat(pd.read_csv(p, sep="\t", keep_default_na=False) for p in parts).to_csv(
             os.path.join(a.out_dir, "polyfun_presence.tsv.gz"), sep="\t", index=False, compression="gzip")
         say("wrote polyfun_presence.tsv.gz")
+    sys.exit(1 if bad else 0)
 
 
 if __name__ == "__main__":

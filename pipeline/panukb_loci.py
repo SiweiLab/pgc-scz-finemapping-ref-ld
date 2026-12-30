@@ -84,7 +84,8 @@ def clump(a):
         print(f"chr{c}: done", file=sys.stderr)
 
 
-def loci(a):
+def merge_clumps(a):
+    """Clumps of all chromosomes -> (number of clumps, one row per merged locus)."""
     rows = []
     for c in range(1, 23):
         f = os.path.join(a.out, "clump", f"{c}.clumps")
@@ -99,6 +100,8 @@ def loci(a):
             p = [r["POS"]] + [pos[m] for m in mem if m in pos.index]
             rows.append(dict(chr=c, index=r["ID"], index_pos=r["POS"], P=r["P"], lo=min(p), hi=max(p),
                              n_members=len(mem)))
+    if not rows:
+        return 0, pd.DataFrame()
     cl = pd.DataFrame(rows)
     cl["start"] = (cl.lo - 50_000).clip(lower=1)
     cl["end"] = cl.hi + 50_000
@@ -119,6 +122,11 @@ def loci(a):
     L = pd.DataFrame(out)
     L["locus"] = [f"chr{c}_{s}_{e}_{a.trait}" for c, s, e in zip(L.chr, L.start, L.end)]
     L["width_kb"] = ((L.end - L.start) / 1e3).round(1)
+    return len(cl), L
+
+
+def loci(a):
+    ncl, L = merge_clumps(a)
     v = pd.read_pickle(os.path.join(a.out, "variants.pkl"))
     tab = []
     for r in L.itertuples():
@@ -132,7 +140,7 @@ def loci(a):
                                            + f"_{a.trait}").groupby("locus").size())
     L.to_csv(os.path.join(a.out, "loci.tsv"), sep="\t", index=False)
     t.to_csv(os.path.join(a.out, f"PANUKB.{a.trait}.Kanai2021.SuSiE.tsv.gz"), sep="\t", index=False)
-    print(f"{len(cl)} clumps -> {len(L)} loci; width kb median {L.width_kb.median():.0f}, max {L.width_kb.max():.0f}; "
+    print(f"{ncl} clumps -> {len(L)} loci; width kb median {L.width_kb.median():.0f}, max {L.width_kb.max():.0f}; "
           f"variants per locus median {L.n_variants.median():.0f}, max {L.n_variants.max():.0f}; {len(t):,} rows",
           file=sys.stderr)
 

@@ -22,6 +22,7 @@ paf10 depends on the panel, so for those configurations the in-sample benchmark 
 For CONFIG@PANEL the in-sample fit needs the panel's frequencies: from its snps.tsv.gz under LD_ROOT, or, for a panel
 whose LD is elsewhere (AoU), from --paf-drop PANEL=FILE (vkeys failing paf10, one per line). Panels with neither are
 skipped and listed.
+PolyFun's files carry no allele frequencies, so eur_polyfun can only have the configurations without paf10.
 
 Output: OUT/{config}/{source}/manuscript/{locus}.tsv.gz + .fit.txt (or .failed.txt), the layout score_bbj.py reads.
 Resumable: existing outputs are skipped.
@@ -188,7 +189,7 @@ def fit_locus(source, locus, configs, seeds, drops, out):
 def main():
     global FLAGS
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--source", required=True, choices=(INSAMPLE,) + PANELS)
+    ap.add_argument("--source", required=True, choices=(INSAMPLE,) + PANELS + ("eur_polyfun",))
     ap.add_argument("--flags", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--loci")

@@ -42,8 +42,10 @@ ap.add_argument("--boot", type=int, default=2000)
 ap.add_argument("--jobs", type=int, default=6)
 ap.add_argument("--drop-unconverged", action="store_true")
 ap.add_argument("--all-loci", action="store_true")
+ap.add_argument("--loci-file", help="only these loci (first column; e.g. inputs/polyfun_windows_panukb.tsv)")
 ap.add_argument("--exclude", default="", help="configurations to leave out, comma-separated")
 a = ap.parse_args()
+ONLY = None if a.loci_file is None else {x.split()[0] for x in open(a.loci_file) if x.strip()}
 
 
 def fast_auprc(tp, n, npos):
@@ -99,7 +101,7 @@ def score_one(kind, b, r):
     """Per-locus counts. Loci: a benchmark CS, and fitted by the panel."""
     fitted = r.drop_duplicates("locus").set_index("locus").converged.astype(bool)
     bcs, rcs = b[b.cs_id != -1], r[r.cs_id != -1]
-    loci = sorted(set(bcs.locus) & set(fitted.index))
+    loci = sorted(l for l in set(bcs.locus) & set(fitted.index) if ONLY is None or l in ONLY)
     # matched: the panel's variants are a subset of the benchmark's, so coverage is a ratio of row counts
     nv = r.attrs.get("n_variants", r.groupby("locus").size())
     cov = nv[nv.index.isin(loci)].sum() / b.locus.isin(loci).sum() if kind == "matched" else np.nan
